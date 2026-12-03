@@ -24,7 +24,7 @@ html,body{height:100%}
 body{background:var(--ink);color:var(--paper);font-family:var(--body);overflow:hidden;-webkit-user-select:none;user-select:none}
 .app{height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:1100px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font-family:var(--display);font-weight:700;font-size:1.3rem;margin:0;letter-spacing:.02em;text-wrap:balance;min-width:0}
+h1{font-family:var(--display);font-weight:700;font-size:1.3rem;margin:0;letter-spacing:.02em;white-space:nowrap;min-width:0}
 h1 small{font-family:var(--body);font-weight:400;font-size:.78rem;color:var(--mist);margin-left:8px;letter-spacing:0}
 .right{display:flex;align-items:center;gap:10px}
 .count{font-size:.85rem;color:var(--mist);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -65,6 +65,10 @@ button.count{height:32px;padding:0 12px;cursor:pointer}
 .chrbtn{appearance:none;border:2px solid var(--line);background:rgba(255,255,255,.03);border-radius:14px;padding:10px 6px 8px;cursor:pointer;color:var(--paper);font-family:var(--body);display:flex;flex-direction:column;align-items:center;gap:4px}
 .chrbtn svg{width:96px;height:96px}
 .chrbtn.on{border-color:var(--sun);background:rgba(240,192,98,.14)}
+.crsrow{display:flex;flex-direction:column;gap:8px;width:100%}
+.crsbtn{appearance:none;border:2px solid var(--line);background:rgba(255,255,255,.03);border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--paper);font-family:var(--body);text-align:left;display:flex;flex-direction:column;gap:3px}
+.crsbtn.on{border-color:var(--sun);background:rgba(240,192,98,.14)}.crsbtn:hover{border-color:var(--sun)}
+.crsname{font-family:var(--display);font-size:1rem;color:var(--sun)}.crsdesc{font-size:.78rem;opacity:.85}.crsnote{font-size:.72rem;opacity:.7}
 .chrbtn:hover{border-color:var(--sun)}
 #chrclose{height:30px;font-size:.78rem}
 .mapwrap{position:absolute;inset:0;background:rgba(10,15,10,.92);display:flex;flex-direction:column;gap:8px;padding:10px;z-index:5}
@@ -197,15 +201,16 @@ button:focus-visible,#mini:focus-visible{outline:2px solid var(--paper);outline-
 .feed li{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feed b{color:var(--paper);font-weight:400}
 .feed .g{color:var(--sun)}
-@media (max-width:440px){#club{min-width:0}h1 small{display:none}#act{min-width:96px}}
+@media (max-width:440px){#club{min-width:0}h1 small{display:none}#act{min-width:96px}h1{font-size:1.12rem}header{gap:8px}.right{gap:5px}header .pill{padding:0 9px;font-size:.74rem;height:30px}}
 @media (prefers-reduced-motion:reduce){#act.hot{animation:none}}
 </style>
 
 <div class="app" id="app">
   <header>
-    <h1>멍냥 골프장<small>열여덟 홀 단풍 코스</small></h1>
+    <h1>멍냥 골프장<small id="crsname">단풍 코스</small></h1>
     <div class="right">
-      <button class="count pill" id="count" type="button" aria-expanded="false" aria-controls="people">코스에 <b>1</b>명</button>
+      <button class="count pill" id="count" type="button" aria-expanded="false" aria-controls="people"><b>1</b>명</button>
+      <button id="crs" class="pill" type="button" aria-haspopup="dialog">코스</button>
       <button id="chr" class="pill" type="button" aria-haspopup="dialog">캐릭터</button>
       <button id="snd" class="pill" type="button" aria-pressed="false">소리 켜기</button>
     </div>
@@ -253,6 +258,16 @@ button:focus-visible,#mini:focus-visible{outline:2px solid var(--paper);outline-
     <div class="bag" id="bag" hidden role="dialog" aria-label="클럽 고르기">
       <div class="bag-head"><b>클럽 고르기</b><span id="bagnote"></span><button id="bagclose" class="pill" type="button">닫기</button></div>
       <div id="baglist"></div>
+    </div>
+    <div class="chrpick" id="crspick" hidden role="dialog" aria-label="코스 고르기">
+      <div class="chrcard"><b>어느 코스에서 칠까요?</b>
+        <div class="crsrow">
+          <button class="crsbtn" data-co="autumn" type="button"><span class="crsname">단풍 코스</span><span class="crsdesc">단풍 든 숲속 18홀 · 파70 · 편하게 한 바퀴</span></button>
+          <button class="crsbtn" data-co="mix" type="button"><span class="crsname">탐험 코스</span><span class="crsdesc">숲 · 바닷가 · 사막 협곡 · 산악 호수 18홀 · 파72 · 더 어려워요</span></button>
+        </div>
+        <small class="crsnote">코스마다 진행 기록이 따로 저장돼요.</small>
+        <button id="crsclose" class="pill" type="button">닫기</button>
+      </div>
     </div>
     <div class="chrpick" id="chrpick" hidden role="dialog" aria-label="캐릭터 고르기">
       <div class="chrcard"><b>누구로 칠까요?</b>
@@ -313,7 +328,10 @@ const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const angLerp=(a,b,k)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return a+d*k;};
 
 // =================== course (meters) ===================
-const HOLES=[
+// which course this page plays: the original autumn course, or the four-zone course
+const COURSE_KEY=(()=>{try{return localStorage.getItem('golf-course')==='mix'?'mix':'autumn';}catch(e){return'autumn';}})(),MIX=COURSE_KEY==='mix';
+const COURSE_NAMES={autumn:"단풍 코스",mix:"탐험 코스"};
+const HOLES_AUTUMN=[
  // 1 · gentle S-bend that swells at the landing zone
  {tee:[320,1180],via:[[305,1090],[328,1010],[306,920]],green:[330,832,17,13,.3],fwc:[[[318,1135,30],[302,1090,34],[322,1020,44],[322,975,36],[306,920,30],[318,862,24]]],bunkers:[[[300,862,9,5,.4],[293,872,6,4,0]],[[357,818,7,5,-.3]],[[352,1012,10,5,1.2]],[[286,1080,7,4,1.4]]],water:[],slope:[.25,-.2]},
  // 2 · par 3 over the pond, a small bail-out pad short and left
@@ -352,9 +370,102 @@ const HOLES=[
  // 18 · finishing par 5 back to the clubhouse, a creek to carry with the second shot
  {tee:[335,1882],via:[[300,1780],[322,1680],[300,1580]],green:[335,1465,18,14,0],fwc:[[[325,1840,32],[300,1780,42],[320,1700,44],[318,1650,34]],[[302,1590,32],[312,1535,36],[330,1495,24]]],bunkers:[[[275,1690,10,5,1.4]],[[358,1478,8,5,.3]],[[312,1450,7,4,0]],[[345,1560,8,4,.2]]],water:[[322,1622,9],[305,1618,9],[288,1622,8]],slope:[.25,-.2]},
 ];
-const LAKE=[[930,640,70],[1000,682,60],[880,700,45],[960,725,40],[930,2090,60],[1000,2120,65],[1060,2090,40],[960,2150,40]];
+const LAKE_AUTUMN=[[930,640,70],[1000,682,60],[880,700,45],[960,725,40],[930,2090,60],[1000,2120,65],[1060,2090,40],[960,2150,40]];
 const CLUBHOUSE={x:250,y:1300,w:34,h:20};
-const SHADE={x:520,y:1335};  // 그늘집, between the 9th green and the 10th tee
+// =================== 탐험 코스: four zones on one course ===================
+// zone: 0 단풍 숲 · 1 바닷가 링크스 · 2 사막 협곡 · 3 산악 호수
+// extra hole fields: waste (sandy hardpan ellipses), ob (out-of-bounds polygons), trees ([x,y,r,kind,h] placed in play),
+// glob (extra green lobes — the bone-shaped green), tier ([nx,ny,offset,rise] — a step across the green)
+// a paw print in the sand: one big pad and four toe beans
+const paw=(x,y,s,rot)=>{const c=Math.cos(rot),n=Math.sin(rot),P=(u,v,rx,ry,r)=>[x+u*c-v*n,y+u*n+v*c,rx*s,ry*s,rot+r];
+  return[P(0,0,4.4,3.5,0),P(-4.6*s,-5.4*s,1.6,2.1,-.35),P(-1.6*s,-7.2*s,1.6,2.2,-.1),P(1.6*s,-7.2*s,1.6,2.2,.1),P(4.6*s,-5.4*s,1.6,2.1,.35)];};
+// a bone: the main green with a knob at each of its four corners
+const bone=(g)=>{const [x,y,rx,ry,rot]=g,c=Math.cos(rot),n=Math.sin(rot),k=(u,v)=>[x+u*c-v*n,y+u*n+v*c,ry*.62,ry*.62,0];
+  return[k(rx*.92,ry*.62),k(rx*.92,-ry*.62),k(-rx*.92,ry*.62),k(-rx*.92,-ry*.62)];};
+const HOLES_MIX=[
+ // ---- 단풍 숲 ----
+ // 1 · wide, gentle start with one big maple standing in the landing area
+ {zone:0,tee:[320,1180],via:[[310,1090],[332,1000],[318,910]],green:[328,825,16,12,.3],fwc:[[[318,1138,28],[306,1090,34],[328,1010,40],[328,960,34],[316,905,28],[322,858,22]]],
+  bunkers:[[[302,850,8,5,.4]],[[352,812,7,4,-.3]],[[300,1000,8,4,1.3]]],water:[],slope:[.2,.35],trees:[[340,968,6.5,1,17]]},
+ // 2 · par 5 that crosses the creek twice; carry the second creek and the green is reachable in two
+ {zone:0,tee:[352,790],via:[[392,690],[448,592],[500,500],[532,412]],green:[552,330,17,12,.8],fwc:[[[362,752,26],[384,712,32],[406,672,30]],[[436,608,28],[470,560,36],[498,505,34],[512,468,26]],[[530,402,20],[542,372,18]]],
+  bunkers:[[[520,560,8,4,1.0]],[[575,345,7,4,.8]],[[532,315,6,4,.5]],[[462,500,6,4,1.1]]],
+  water:[[392,640,12],[408,630,11],[424,622,11],[440,615,10],[372,650,10],[518,440,11],[534,430,11],[550,424,10],[502,450,10]],slope:[-.3,.25]},
+ // 3 · par 3 into a green hugged by two paw-print bunkers
+ {zone:0,tee:[604,352],via:[],green:[728,262,14,11,.2],fwc:[],
+  bunkers:[paw(708,286,1,2.5),paw(752,244,.8,-.7)],water:[],slope:[.35,-.2]},
+ // 4 · dogleg right around a stand of trees; cut the corner over them or play out to the left
+ {zone:0,tee:[772,292],via:[[870,256],[968,252]],green:[1108,296,16,12,.3],fwc:[[[808,278,28],[870,256,34],[925,248,38],[968,252,30],[1030,268,24],[1078,286,20]]],
+  bunkers:[[[948,224,9,5,.2]],[[1086,316,7,4,.3]],[[1128,280,6,4,.3]]],water:[],slope:[.3,.2],
+  trees:[[985,292,6,3,15],[1000,305,5.5,1,14],[1015,296,6,2,16],[995,320,5,3,13],[1022,318,5.5,1,15],[1040,330,5,0,17]]},
+ // ---- 바닷가 링크스 ----
+ // 5 · along the shore: the sea and out-of-bounds stakes left, dunes right
+ {zone:1,tee:[1172,246],via:[[1268,204],[1380,182]],green:[1490,162,15,11,-.2],fwc:[[[1206,232,24],[1268,206,30],[1330,192,32],[1380,184,26],[1440,172,20]]],
+  bunkers:[[[1296,222,3.5,3,0]],[[1318,180,3,2.6,0]],[[1468,180,4,3,0]],[[1505,142,3.5,3,0]]],water:[],slope:[.4,-.3],
+  ob:[[[1150,300],[1520,248],[1520,330],[1150,380]]]},
+ // 6 · par 3 over the sea inlet to a green on the cliff top
+ {zone:1,tee:[1538,228],via:[],green:[1602,402,14,11,1.2],fwc:[],
+  bunkers:[[[1585,420,4,3,0]],[[1622,384,3.5,3,0]]],water:[[1568,300,28],[1590,322,24],[1545,318,18]],slope:[-.25,.45]},
+ // 7 · par 5 down the coast through the "bone road" — a line of pot bunkers to thread
+ {zone:1,tee:[1592,452],via:[[1562,560],[1522,700],[1500,842]],green:[1462,962,17,12,.4],fwc:[[[1586,492,24],[1564,560,30],[1544,630,30],[1522,700,32],[1508,780,30],[1494,860,24],[1478,920,18]]],
+  bunkers:[[[1556,600,3,3,0]],[[1540,646,3,3,0]],[[1528,680,3,3,0]],[[1520,720,3,3,0]],[[1512,752,3,3,0]],[[1506,790,3,3,0]],[[1532,742,2.6,2.6,0]],[[1496,700,2.6,2.6,0]],[[1478,940,4,3,0]],[[1446,984,4,3,0]]],
+  water:[],slope:[-.35,.3]},
+ // 8 · drivable par 4 to a bone-shaped green guarded by a deep pot bunker in front
+ {zone:1,tee:[1422,1012],via:[[1330,990]],green:[1172,966,15,8,-.15],fwc:[[[1398,1006,22],[1330,990,26],[1270,982,22]]],
+  bunkers:[[[1212,972,4,3.4,0]],[[1180,990,3,2.6,0]],[[1150,945,3,2.6,0]]],water:[],slope:[.25,.3],
+  glob:null},
+ // 9 · into the wind back to the shade house, dunes squeezing the landing area
+ {zone:1,tee:[1110,880],via:[[1090,990],[1100,1100]],green:[1132,1188,16,12,.6],fwc:[[[1106,916,24],[1092,970,28],[1090,1030,30],[1100,1100,26],[1114,1150,20]]],
+  bunkers:[[[1066,1010,4,3,0]],[[1118,1040,3.5,3,0]],[[1150,1170,4,3,0]],[[1110,1206,3.5,3,0]]],water:[],slope:[-.3,-.35],
+  ob:[[[1020,860],[1052,860],[1046,1180],[1010,1180]]]},
+ // ---- 사막 협곡 ----
+ // 10 · tee on top of a mesa, a big drop down to a fairway between sandy waste
+ {zone:2,tee:[1262,1388],via:[[1300,1470],[1340,1560]],green:[1372,1668,16,12,.3],fwc:[[[1282,1440,26],[1300,1475,32],[1320,1520,34],[1340,1565,28],[1356,1620,22]]],
+  bunkers:[[[1392,1650,8,4,.4]],[[1350,1690,6,4,.2]]],water:[],slope:[.35,.3],
+  waste:[[1262,1520,22,40,.2],[1386,1530,20,46,.3]]},
+ // 11 · par 3 to an oasis: an island green in the middle of the sand
+ {zone:2,tee:[1422,1712],via:[],green:[1532,1800,10,8.5,.5],fwc:[],
+  bunkers:[],water:[],slope:[.3,-.25],oasis:[1532,1800,15,30]},
+ // 12 · par 5 across the canyon: lay up short of it, or carry it and attack the green in two
+ {zone:2,tee:[1566,1862],via:[[1504,1980],[1420,2092],[1330,2180]],green:[1224,2252,17,12,.6],fwc:[[[1554,1894,24],[1526,1940,30],[1508,1975,28]],[[1440,2075,26],[1400,2110,32],[1360,2150,30],[1330,2180,26],[1280,2218,20]]],
+  bunkers:[[[1254,2236,7,4,.6]],[[1206,2276,6,4,.3]],[[1370,2124,7,4,.7]]],water:[],slope:[-.3,.35],
+  waste:[[1460,1930,26,60,.6],[1300,2120,22,44,.7]]},
+ // 13 · a narrow corridor through the cacti
+ {zone:2,tee:[1150,2282],via:[[1050,2252]],green:[842,2252,15,11,.1],fwc:[[[1118,2274,20],[1050,2254,24],[980,2250,24],[920,2250,20],[880,2252,16]]],
+  bunkers:[[[862,2232,6,4,.1]],[[828,2272,6,4,.1]]],water:[],slope:[.35,.25],
+  trees:[[1010,2236,1.4,4,4.5],[996,2268,1.4,4,4],[948,2240,1.3,4,4.2],[960,2264,1.4,4,4.6]]},
+ // ---- 산악 호수 ----
+ // 14 · climbing up the valley; it plays a club longer than it looks
+ {zone:3,tee:[862,2332],via:[[760,2368],[650,2370]],green:[520,2338,16,12,.2],fwc:[[[832,2342,26],[760,2366,32],[700,2372,32],[650,2370,26],[580,2356,20]]],
+  bunkers:[[[540,2318,7,4,.2]],[[500,2356,6,4,.2]],[[720,2396,8,4,.1]]],water:[],slope:[.35,.2]},
+ // 15 · par 3 from high on the hillside, thirty metres down to a green beside the lake
+ {zone:3,tee:[470,2296],via:[],green:[304,2246,15,12,.3],fwc:[],
+  bunkers:[[[326,2226,6,4,.3]],[[284,2266,6,4,.3]]],water:[[338,2290,22],[360,2300,16]],slope:[-.4,.3]},
+ // 16 · over the mountain stream to a two-tier green
+ {zone:3,tee:[252,2190],via:[[232,2080],[252,1980]],green:[300,1880,17,13,.4],fwc:[[[246,2150,24],[234,2090,30],[236,2048,26]],[[244,2000,26],[262,1955,28],[284,1912,20]]],
+  bunkers:[[[278,1868,6,4,.4]],[[326,1898,6,4,.4]]],water:[[200,2026,11],[220,2022,11],[240,2018,11],[260,2016,11],[280,2016,11],[300,2018,10]],slope:[.3,.25],
+  tier:[.3,-.95,0,.55]},
+ // 17 · par 5 bending round the lake: the brave line carries the water
+ {zone:3,tee:[352,1850],via:[[452,1800],[560,1740],[636,1652]],green:[652,1540,17,12,.2],fwc:[[[380,1838,26],[452,1804,32],[510,1772,30],[560,1742,32],[610,1690,28],[636,1640,22],[646,1590,18]]],
+  bunkers:[[[620,1534,7,4,.2]],[[680,1552,6,4,.2]],[[540,1715,7,4,.8]]],water:[[520,1660,34],[480,1690,26],[560,1630,22]],slope:[-.35,.3],
+  trees:[[598,1662,6,0,18]]},
+ // 18 · uphill home to a big two-tier green in front of the clubhouse
+ {zone:3,tee:[682,1468],via:[[560,1458],[450,1438]],green:[340,1420,18,13,0],fwc:[[[650,1466,26],[560,1458,32],[500,1450,32],[450,1438,26],[392,1428,20]]],
+  bunkers:[[[360,1400,7,4,0]],[[322,1442,7,4,0]],[[468,1418,8,4,.1]]],water:[],slope:[.35,.2],
+  tier:[-1,0,-2,.6]},
+];
+HOLES_MIX[7].glob=bone(HOLES_MIX[7].green);
+// the sea: north shore and east coast of the links
+const SEA_MIX=[];for(let x=40;x<=1900;x+=120)SEA_MIX.push([x,-130,230]);for(let y=180;y<=1060;y+=120)SEA_MIX.push([1880,y,215]);
+const LAKE_MIX=[...SEA_MIX,[470,1960,34],[430,1990,26]];
+// big landforms: mountains and mesas raise the ground, the canyon cuts it
+const MOUNTS_MIX=[[470,2330,110,38],[560,2420,130,22],[120,2300,190,30],[90,1980,170,24],[760,2440,140,14],[640,1880,90,10],[160,1600,120,12]];
+const MESAS_MIX=[[1262,1388,46,14],[1600,1760,70,12],[1080,2400,90,10],[1660,2100,60,16]];
+const CANYONS_MIX=[[1380,1990,1600,2050,16,9]];
+
+const HOLES=MIX?HOLES_MIX:HOLES_AUTUMN,LAKE=MIX?LAKE_MIX:LAKE_AUTUMN;
+const MOUNTS=MIX?MOUNTS_MIX:[],MESAS=MIX?MESAS_MIX:[],CANYONS=MIX?CANYONS_MIX:[];
+const SHADE=MIX?{x:1150,y:1292}:{x:520,y:1335};  // 그늘집, between the 9th green and the 10th tee
 // pavilion local coordinates (x across, z toward the open front); the model is turned to face north
 const PAV_TABLES=[[-3.6,6.6],[3.8,6.6]],PAV_STOOL_A=[.4,.4+Math.PI/2,.4+Math.PI,.4+Math.PI*1.5],PAV_DECK=.3;
 const pavW=(lx,lz)=>[SHADE.x-lx,SHADE.y-lz];
@@ -365,6 +476,9 @@ function deckLift(x,y){const dx=x-SHADE.x,dy=y-SHADE.y;return Math.abs(dx)<8.5&&
 const SHIRTS=["#d9643a","#3f7fb8","#e3c14a","#8e4fa8","#e8e2d0","#3fa38a","#c4473a","#5a6fd1"];
 const ALLWATER=[...LAKE];
 for(const [i,h] of HOLES.entries()){
+  h.zone=h.zone||0;h.glob=h.glob||[];h.waste=h.waste||[];h.ob=h.ob||[];h.trees=h.trees||[];h.tier=h.tier||null;
+  // an oasis: a ring of water around the green, leaving a small island
+  if(h.oasis){const [ox,oy,ri,ro]=h.oasis,m=(ri+ro)/2,wr=(ro-ri)/2+2;for(let k=0;k<14;k++){const a=k/14*TAU;h.water.push([ox+Math.cos(a)*m,oy+Math.sin(a)*m,wr]);}}
   const R=rnd(101+i*17);
   const [gx,gy,rx,ry,rot]=h.green;
   const ox=(R()-.5)*rx*.9,oy=(R()-.5)*ry*.9;
@@ -390,7 +504,7 @@ for(const [i,h] of HOLES.entries()){
     return out;
   });
   ALLWATER.push(...h.water);
-  const xs=[h.tee[0],gx,...h.via.map(v=>v[0])],ys=[h.tee[1],gy,...h.via.map(v=>v[1])];
+  const xs=[h.tee[0],gx,...h.via.map(v=>v[0]),...h.waste.map(e=>e[0])],ys=[h.tee[1],gy,...h.via.map(v=>v[1]),...h.waste.map(e=>e[1])];
   h.bb=[Math.min(...xs)-45,Math.min(...ys)-45,Math.max(...xs)+45,Math.max(...ys)+45];
   h.samp=[];let acc=0;
   for(let k=1;k<h.path.length;k++){const [ax,ay]=h.path[k-1],[bx,by]=h.path[k],L=dist(ax,ay,bx,by);
@@ -414,25 +528,52 @@ function fwDist(px,py,h){
   return m;
 }
 function teeQ(x,y,h){const dx=x-h.tee[0],dy=y-h.tee[1],c=Math.cos(h.teeRot),s=Math.sin(h.teeRot);return Math.max(Math.abs(dx*c+dy*s)/7,Math.abs(-dx*s+dy*c)/5);}
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function inGreen(x,y,h,pad=0){if(inEll(x,y,h.green,pad))return true;for(const e of h.glob)if(inEll(x,y,e,pad))return true;return false;}
+function greenQ(x,y,h){let q=ellQ(x,y,h.green);for(const e of h.glob)q=Math.min(q,ellQ(x,y,e)*1.15);return q;}
+function canyonD(x,y){let m=1e9;for(const c of CANYONS)m=Math.min(m,segDist(x,y,c[0],c[1],c[2],c[3])-c[4]/2);return m;}
 function terrainAt(x,y){
   if(x<12||y<12||x>WW-12||y>WH-12)return"ob";
   for(const w of ALLWATER){if((x-w[0])**2+(y-w[1])**2<w[2]*w[2])return"water";}
+  for(const h of HOLES)for(const P of h.ob)if(inPoly(x,y,P))return"ob";
+  if(CANYONS.length&&canyonD(x,y)<0)return"waste";
   for(const h of HOLES){
     if(x<h.bb[0]||y<h.bb[1]||x>h.bb[2]||y>h.bb[3])continue;
     for(const b of h.bunkers)for(const e of b)if(inEll(x,y,e))return"sand";
-    if(inEll(x,y,h.green))return"green";
-    if(inEll(x,y,h.green,3))return"fringe";
+    if(inGreen(x,y,h))return"green";
+    if(inGreen(x,y,h,3))return"fringe";
     if(teeQ(x,y,h)<1)return"tee";
     if(h.fwS.length&&fwDist(x,y,h)<0)return"fairway";
+    for(const e of h.waste)if(inEll(x,y,e))return"waste";
   }
+  if(MIX&&zoneAt(x,y)===2)return"waste";   // the desert's rough is bare hardpan
   return"rough";
 }
+// ---- zones: which part of the course a spot belongs to, with soft blending between neighbours ----
+const ZG=10,ZNX=Math.ceil(WW/ZG)+1,ZNY=Math.ceil(WH/ZG)+1,ZW=new Float32Array(MIX?ZNX*ZNY*4:4),ZID=new Uint8Array(MIX?ZNX*ZNY:1);
+if(MIX){for(let j=0;j<ZNY;j++)for(let i=0;i<ZNX;i++){const x=i*ZG,y=j*ZG,d=[1e9,1e9,1e9,1e9];
+    for(const h of HOLES){if(x<h.bb[0]-260||y<h.bb[1]-260||x>h.bb[2]+260||y>h.bb[3]+260)continue;d[h.zone]=Math.min(d[h.zone],polyDist(x,y,[h.tee,...h.via,[h.green[0],h.green[1]]]));}
+    const dm=Math.min(...d);let sw=0;const w=d.map(v=>{const e=Math.exp(-(v-dm)/28);sw+=e;return e;});const k=(j*ZNX+i)*4;
+    let best=0;for(let z=0;z<4;z++){ZW[k+z]=w[z]/sw;if(w[z]>w[best])best=z;}ZID[j*ZNX+i]=best;}}
+function zoneAt(x,y){if(!MIX)return 0;const i=clamp(Math.round(x/ZG),0,ZNX-1),j=clamp(Math.round(y/ZG),0,ZNY-1);return ZID[j*ZNX+i];}
+function zoneW(x,y,z){if(!MIX)return z===0?1:0;const fx=clamp(x/ZG,0,ZNX-1.001),fy=clamp(y/ZG,0,ZNY-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,at=(a,b)=>ZW[(b*ZNX+a)*4+z];
+  return at(i,j)*(1-u)*(1-v)+at(i+1,j)*u*(1-v)+at(i,j+1)*(1-u)*v+at(i+1,j+1)*u*v;}
 // ---- height field: rolling hills, ponds sunk below a flat water line, greens tilted with their slope ----
 function waterDist(x,y){let wd=1e9;for(const w of ALLWATER)wd=Math.min(wd,Math.hypot(x-w[0],y-w[1])-w[2]);return wd;}
 function hills(x,y){return Math.sin(x*.011+1.3)*Math.sin(y*.013+.4)+.45*Math.sin(x*.027+y*.021)+.6*Math.sin(x*.005-y*.007+2)+.25*Math.sin(x*.06+.7)*Math.sin(y*.05);}
+// mountains and mesas lift the ground, the canyon cuts a trench, links dunes ripple it
+function macroH(x,y){
+  let h=0;
+  for(const m of MOUNTS){const d=Math.hypot(x-m[0],y-m[1]);if(d<m[2]){const t=1-d/m[2];h+=m[3]*t*t*(3-2*t);}}
+  for(const m of MESAS){const d=Math.hypot(x-m[0],y-m[1]);if(d<m[2]+45)h+=m[3]*(1-sm(m[2],m[2]+45,d));}
+  for(const c of CANYONS){const d=segDist(x,y,c[0],c[1],c[2],c[3]);if(d<c[4]/2+14)h-=c[5]*(1-sm(c[4]/2-2,c[4]/2+14,d));}
+  const wl=zoneW(x,y,1);if(wl>.02)h+=wl*(1.6*Math.sin(x*.047+1)*Math.sin(y*.052)+.9*Math.sin(x*.11+y*.083)+1.2);
+  const wm=zoneW(x,y,3);if(wm>.02)h+=wm*(2.2*Math.sin(x*.012+.5)*Math.sin(y*.015+1.2)+2.2);
+  return h;
+}
 function rawH(x,y,wd){
   if(wd<0)return .25-1.45*sm(0,4,-wd);
-  return .25+sm(2,35,wd)*(hills(x,y)+2.3)*1.15;
+  return .25+sm(2,35,wd)*((hills(x,y)+2.3)*1.15+(MIX?macroH(x,y):0));
 }
 for(const h of HOLES){h.gh=rawH(h.green[0],h.green[1],waterDist(h.green[0],h.green[1]));h.th=rawH(h.tee[0],h.tee[1],waterDist(h.tee[0],h.tee[1]))+.2;}
 function groundH(x,y){
@@ -441,16 +582,18 @@ function groundH(x,y){
   const wk=sm(0,8,wd);
   for(const ho of HOLES){
     if(x<ho.bb[0]||y<ho.bb[1]||x>ho.bb[2]||y>ho.bb[3])continue;
-    const g=ho.green,q=ellQ(x,y,g);
-    if(q<2.3){const w=(1-sm(1,2.3,q))*wk;const gh=ho.gh-((x-g[0])*ho.slope[0]+(y-g[1])*ho.slope[1])*.12;h+=(gh-h)*w;}
+    const g=ho.green,q=greenQ(x,y,ho);
+    if(q<2.3){const w=(1-sm(1,2.3,q))*wk;let gh=ho.gh-((x-g[0])*ho.slope[0]+(y-g[1])*ho.slope[1])*.12;
+      if(ho.tier){const T=ho.tier,t=(x-g[0])*T[0]+(y-g[1])*T[1]-T[2];gh+=T[3]*sm(-1.1,1.1,t);}
+      h+=(gh-h)*w;}
     const tq=teeQ(x,y,ho);
     if(tq<2.6){const w=(1-sm(1,2.6,tq))*wk;h+=(ho.th-h)*w;}
     for(const b of ho.bunkers)for(const e of b){const bq=ellQ(x,y,e);if(bq<1.15)h-=.32*(1-sm(.55,1.15,bq));}
   }
   return h;
 }
-const LIE_NAME={tee:"티잉 그라운드",fairway:"페어웨이",rough:"러프",sand:"벙커",green:"그린",fringe:"프린지",water:"해저드",ob:"OB"};
-const ROLL_FRIC={tee:7,fairway:6.5,fringe:4.5,green:2.2,rough:20,sand:60,water:99,ob:99};
+const LIE_NAME={waste:"모래땅",tee:"티잉 그라운드",fairway:"페어웨이",rough:"러프",sand:"벙커",green:"그린",fringe:"프린지",water:"해저드",ob:"OB"};
+const ROLL_FRIC={waste:24,tee:7,fairway:6.5,fringe:4.5,green:MIX?1.9:2.2,rough:20,sand:60,water:99,ob:99};
 
 // trees: autumn mix, thinning near the playing lines
 const TREES=[],TGRID=new Map(),TG=20;
@@ -471,12 +614,20 @@ const TREES=[],TGRID=new Map(),TG=20;
     if(dist(x,y,320,1230)<30)continue;
     let pd=1e9;for(const p of paths)pd=Math.min(pd,polyDist(x,y,p));if(pd<5)continue;
     const p=d<14?0:d<38?.14:d<70?.42:.72;
-    if(R()>p)continue;
-    const k=R(),kind=k<.42?0:k<.62?1:k<.78?2:3;
-    const t={x,y,r:(d>60?5.5:4.2)+R()*3.6,kind,h:12+R()*10,v:R(),rot:R()*TAU};
+    if(R()>Math.max(p,zoneAt(x,y)===3&&d>=14?Math.min(1,p*1.5):p))continue;
+    // each zone grows its own: autumn mix in the forest, a few wind-bent pines on the links,
+    // cacti and boulders in the desert, dark pines with a few golden larches in the mountains
+    const z=zoneAt(x,y);let kind,t;
+    if(z===1){if(R()>.16)continue;kind=0;t={x,y,r:2.6+R()*2,kind,h:6+R()*5,v:R(),rot:R()*TAU};}
+    else if(z===2){if(R()>.3)continue;const q=R();kind=q<.62?4:5;t={x,y,r:kind===4?1.1+R()*.6:1.4+R()*2.4,kind,h:kind===4?3+R()*3.5:1+R()*1.8,v:R(),rot:R()*TAU};}
+    else if(z===3){if(p<.5&&R()>p*1.7)continue;kind=R()<.82?0:2;t={x,y,r:(d>60?5:3.8)+R()*3,kind,h:14+R()*12,v:R(),rot:R()*TAU};}
+    else{const k=R();kind=k<.42?0:k<.62?1:k<.78?2:3;t={x,y,r:(d>60?5.5:4.2)+R()*3.6,kind,h:12+R()*10,v:R(),rot:R()*TAU};}
     TREES.push(t);const key=Math.floor(x/TG)+","+Math.floor(y/TG);
     if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);
   }
+  // trees placed in play on purpose
+  for(const h of HOLES)for(const [x,y,r,kind,ht] of h.trees){const t={x,y,r,kind,h:ht,v:R(),rot:R()*TAU,inPlay:true};TREES.push(t);
+    const key=Math.floor(x/TG)+","+Math.floor(y/TG);if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);}
 })();
 function treesNear(x,y){const out=[],cx=Math.floor(x/TG),cy=Math.floor(y/TG);
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=TGRID.get((cx+i)+","+(cy+j));if(a)out.push(...a);}return out;}
@@ -502,7 +653,7 @@ const CLUBS=[
 ];
 const PUTTER=CLUBS.length-1,DRIVER=0,SAND_W=CLUBS.findIndex(c=>c.sand);
 const LONG=t=>t==="driver"||t==="wood";
-const LIE={tee:{d:1,e:1},fairway:{d:1,e:1},fringe:{d:.97,e:1},rough:{d:.84,e:1.6},sand:{d:.7,e:2},green:{d:1,e:1}};
+const LIE={waste:{d:.88,e:1.4},tee:{d:1,e:1},fairway:{d:1,e:1},fringe:{d:.97,e:1},rough:{d:.84,e:1.6},sand:{d:.7,e:2},green:{d:1,e:1}};
 
 // =================== sound (synthesised) ===================
 let AC=null,master=null,noiseBuf=null,ambTimer=null,soundOn=false;
@@ -649,8 +800,11 @@ const me={sp:"dog",spChosen:false,x:CLUBHOUSE.x+30,y:CLUBHOUSE.y-26,face:-Math.P
 const ball={x:HOLES[0].tee[0],y:HOLES[0].tee[1],z:0,vx:0,vy:0,vz:0,g:0,mode:"rest",trail:[],sunk:0};
 let shot=null,prev={x:ball.x,y:ball.y},walkTarget=null,toBall=false,walkTime=0,gaugeT=0,keys={},aimHold=0,aimHoldT=0,holeTimer=null,restAt=0;
 const wind={x:0,y:0};
-function rollWind(){const R=Math.random;const a=R()*TAU,s=R()<.15?0:1+R()*4.5;wind.x=Math.cos(a)*s;wind.y=Math.sin(a)*s;if(typeof updateWindSound==="function")updateWindSound();}
-function load(){try{const s=JSON.parse(localStorage.getItem('golf-me')||'null');if(!s)return;
+function rollWind(){const R=Math.random;const z=MIX&&typeof me!=="undefined"?HOLES[me.hole].zone:0;const a=R()*TAU,s=z===1?2.5+R()*5.5:z===2?1+R()*4:z===3?.5+R()*4:R()<.15?0:1+R()*4.5;wind.x=Math.cos(a)*s;wind.y=Math.sin(a)*s;if(typeof updateWindSound==="function")updateWindSound();}
+const SAVE_KEY=MIX?'golf-me-mix':'golf-me';
+function load(){try{let s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+  if(!s&&MIX){const o=JSON.parse(localStorage.getItem('golf-me')||'null');if(o)s={sp:o.sp,j:o.j};}
+  if(!s)return;
   if(s.sp==='dog'||s.sp==='cat'){me.sp=s.sp;me.spChosen=true;}
   if(Array.isArray(s.cards))for(let i=0;i<18;i++)me.cards[i]=typeof s.cards[i]==="number"?s.cards[i]:null;
   if(s.hole>=0&&s.hole<18)me.hole=s.hole|0;
@@ -660,7 +814,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem('golf-me')||'null');
   if(isFinite(s.px)&&isFinite(s.py)){me.x=s.px;me.y=s.py;}
   if(s.done)me.st="round";
 }catch(e){}}
-function save(){try{localStorage.setItem('golf-me',JSON.stringify({cards:me.cards,hole:me.hole,strokes:me.strokes,best:me.best,rounds:me.rounds,j:me.j,bx:ball.x,by:ball.y,px:me.x,py:me.y,done:me.st==="round",buff:me.buff,sp:me.sp}))}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({cards:me.cards,hole:me.hole,strokes:me.strokes,best:me.best,rounds:me.rounds,j:me.j,bx:ball.x,by:ball.y,px:me.x,py:me.y,done:me.st==="round",buff:me.buff,sp:me.sp}))}catch(e){}}
 load();rollWind();
 const H=()=>HOLES[me.hole];
 
@@ -672,7 +826,7 @@ function pushPresence(force){
   if(!force&&now-lastPush<100){if(!pushQueued){pushQueued=true;setTimeout(()=>{pushQueued=false;pushPresence(true)},110);}return;}
   lastPush=now;
   room.presence({x:+me.x.toFixed(2),y:+me.y.toFixed(2),f:+me.face.toFixed(2),st:me.st,w:me.walking,h:me.hole,s:me.strokes,
-    bx:+ball.x.toFixed(2),by:+ball.y.toFixed(2),bz:+ball.z.toFixed(2),j:me.j,g:me.st==="swing"?+swingProg().toFixed(2):-1,ht:me.hitAt,ad:me.st==="aim"||me.st==="swing"||me.st==="down"?1:0,tot:relScore(),c:me.cards,cl:me.club,sp:me.sp,sit:me.st==="dine"?1:0,eat:me.st==="dine"&&meal&&meal.eating?1:0,ev:me.ev}).catch(()=>{});
+    bx:+ball.x.toFixed(2),by:+ball.y.toFixed(2),bz:+ball.z.toFixed(2),j:me.j,g:me.st==="swing"?+swingProg().toFixed(2):-1,ht:me.hitAt,ad:me.st==="aim"||me.st==="swing"||me.st==="down"?1:0,tot:relScore(),c:me.cards,cl:me.club,sp:me.sp,co:COURSE_KEY,sit:me.st==="dine"?1:0,eat:me.st==="dine"&&meal&&meal.eating?1:0,ev:me.ev}).catch(()=>{});
 }
 const renderPos={},lastEv={},lastSt={},renderBall={};
 let watch=null,toastPeer=null,toastTimer=null;
@@ -736,11 +890,11 @@ async function refreshNames(){
   try{const ps=await user.profiles(ids);for(const id of ids){const nm=ps[id]&&ps[id].name;if(nm)names[id]=nm.split(' ')[0];}}catch(e){}
 }
 function onPeers(ch){
-  peers=ch.peers.filter(p=>p.kind==="viewer");
+  peers=ch.peers.filter(p=>p.kind==="viewer"&&(p.sameTab||((p.presence||{}).co||"autumn")===COURSE_KEY));
   logVisitors();
-  countEl.replaceChildren('코스에 ',Object.assign(document.createElement('b'),{textContent:String(Math.max(1,peers.length))}),'명');
+  countEl.replaceChildren(Object.assign(document.createElement('b'),{textContent:String(Math.max(1,peers.length))}),'명');countEl.setAttribute('aria-label',`이 코스에 ${Math.max(1,peers.length)}명`);
   for(const p of [...ch.joined,...ch.updated]){
-    if(p.sameTab)continue;const ev=(p.presence||{}).ev;
+    if(p.sameTab)continue;if(((p.presence||{}).co||"autumn")!==COURSE_KEY)continue;const ev=(p.presence||{}).ev;
     if(ev&&typeof ev.t==="number"&&ev.t!==lastEv[p.peer]){
       const first=lastEv[p.peer]===undefined&&ch.joined.includes(p);lastEv[p.peer]=ev.t;
       if(!first&&ev.h>=0&&ev.h<HOLES.length&&typeof ev.s==="number"){
@@ -832,6 +986,9 @@ function addPop(x,y,text,gold,screen){pops.push({x,y,text,gold,screen:!!screen,t
 function ballLie(){return terrainAt(ball.x,ball.y);}
 function nearBall(){return dist(me.x,me.y,ball.x,ball.y)<3.2;}
 function pinDist(){return dist(ball.x,ball.y,...H().pin);}
+// uphill plays longer, downhill shorter: roughly a metre of distance for each metre of height
+function elevDiff(){return groundH(...H().pin)-groundH(ball.x,ball.y);}
+function playsLike(){return Math.max(1,pinDist()+elevDiff());}
 function puttMax(){return clamp(Math.ceil(pinDist()*1.5),5,30);}
 function renderUI(){
   act.className='';act.disabled=false;
@@ -864,7 +1021,10 @@ function greenRead(){
   const sl=h.slope,m=Math.hypot(...sl),a=Math.atan2(sl[1],sl[0])-camYaw,f=Math.cos(a),r=Math.sin(a);
   const side=r>.35?"오른쪽":r<-.35?"왼쪽":"",along=f>.35?"내리막":f<-.35?"오르막":"";
   const deg=(a*180/Math.PI+90).toFixed(0),strength=m<.2?"약":m<.3?"중":"강";
-  return`경사 <span class="wind" style="transform:rotate(${deg}deg)">↑</span> ${[along,side].filter(Boolean).join("·")||"평평"} (${strength})`;
+  // a two-tier green: say whether the pin sits on the upper or the lower level, and whether the ball does too
+  let tier="";if(h.tier){const T=h.tier,lv=(x,y)=>(x-g[0])*T[0]+(y-g[1])*T[1]-T[2]>0?"위":"아래",pl=lv(...h.pin),bl=lv(ball.x,ball.y);
+    tier=` · 2단 그린, 핀은 ${pl}단${["green","fringe"].includes(ballLie())&&bl!==pl?` (공은 ${bl}단)`:""}`;}
+  return`경사 <span class="wind" style="transform:rotate(${deg}deg)">↑</span> ${[along,side].filter(Boolean).join("·")||"평평"} (${strength})${tier}`;
 }
 function renderHud(){
   const h=H(),ws=Math.hypot(wind.x,wind.y);
@@ -874,13 +1034,13 @@ function renderHud(){
   const tl=totalLine().replace(" · 합계 ","");
   const pd=pinDist(),gr=greenRead(),bf=buffText();
   hudEl.innerHTML=`<b>${me.hole+1}H</b> 파${h.par} ${h.len}m · ${me.strokes?me.strokes+"타":"티샷"}${tl?" · "+tl:""}<br>`+
-    `핀 <span class="hi">${pd.toFixed(pd<20?1:0)}m</span> · ${LIE_NAME[lie]||lie} · 바람 ${ws<.5?"없음":`<span class="wind" style="transform:rotate(${wa.toFixed(0)}deg)">↑</span>${ws.toFixed(1)}`}`+
+    `핀 <span class="hi">${pd.toFixed(pd<20?1:0)}m</span>${(()=>{const dz=elevDiff();return Math.abs(dz)>=1.5&&lie!=="green"?` <small>(체감 ${Math.round(pd+dz)}m ${dz>0?"↑":"↓"}${Math.abs(dz).toFixed(0)}m)</small>`:"";})()} · ${LIE_NAME[lie]||lie} · 바람 ${ws<.5?"없음":`<span class="wind" style="transform:rotate(${wa.toFixed(0)}deg)">↑</span>${ws.toFixed(1)}`}`+
     (gr?`<br>${gr}`:"")+(bf?`<br>${bf}`:"");
 }
 
 // =================== caddie: club + aim ===================
 function autoClub(){
-  const lie=ballLie(),d=pinDist();
+  const lie=ballLie(),d=lie==="green"||lie==="fringe"?pinDist():playsLike();
   if(lie==="green"){me.club=PUTTER;return;}
   if(lie==="fringe"&&d<25){me.club=PUTTER;return;}
   const L=(LIE[lie]||LIE.rough).d;
@@ -1012,7 +1172,9 @@ function stepBall(dt){
     const s=shot;
     ball.z+=ball.vz*dt;ball.vz-=ball.g*dt;
     const wk=.25+.75*clamp(ball.z/s.hmax,0,1.2);
+    const gPrev=groundH(ball.x,ball.y);
     ball.x+=(ball.vx+wind.x*wk*.9)*dt;ball.y+=(ball.vy+wind.y*wk*.9)*dt;
+    ball.z+=gPrev-groundH(ball.x,ball.y);   // a ball hit downhill flies further, uphill comes down sooner
     const tg=terrainAt(ball.x,ball.y);if(tg!=="water"&&tg!=="ob")s.lastLand={x:ball.x,y:ball.y};
     if(dist(ball.x,ball.y,s.start.x,s.start.y)>6){
       for(const t of treesNear(ball.x,ball.y)){
@@ -1026,15 +1188,15 @@ function stepBall(dt){
     }
     if(ball.z<=0){
       ball.z=0;
-      if(tg!=="ob")spawnDebris(ball.x,ball.y,tg,Math.atan2(ball.vy,ball.vx),false);
+      if(tg!=="ob")spawnDebris(ball.x,ball.y,tg==="waste"?"sand":tg,Math.atan2(ball.vy,ball.vx),false);
       if(tg==="ob"){penalty("ob");return;}
       if(tg==="water"){penalty("water");return;}
       if(dist(ball.x,ball.y,...H().pin)<.45){holed();return;}
       if(tg==="sand"){sfx.sand();rest();return;}
-      sfx.land(tg);
+      if(tg==="waste")sfx.sand();else sfx.land(tg);
       const hs=Math.hypot(ball.vx,ball.vy)||1;
       let v=Math.sqrt(2*6.5*s.carry*s.club.roll);
-      if(tg==="green")v*=.55;if(tg==="rough")v*=.45;if(s.treeHit)v*=.3;
+      if(tg==="green")v*=.55;if(tg==="rough")v*=.45;if(tg==="waste")v*=.6;if(s.treeHit)v*=.3;
       ball.vx=ball.vx/hs*v;ball.vy=ball.vy/hs*v;ball.mode="roll";me.st="roll";shot.lipped=false;
     }
   }else if(ball.mode==="roll"){
@@ -1044,7 +1206,8 @@ function stepBall(dt){
     let sp=Math.hypot(ball.vx,ball.vy);
     const fr=(ROLL_FRIC[tg]||20)*dt;
     if(sp<=fr){ball.vx=ball.vy=0;sp=0;}else{ball.vx-=ball.vx/sp*fr;ball.vy-=ball.vy/sp*fr;}
-    if(tg==="green"){const sl=H().slope;ball.vx+=sl[0]*dt;ball.vy+=sl[1]*dt;}
+    if(tg==="green"){const sl=H().slope;ball.vx+=sl[0]*dt;ball.vy+=sl[1]*dt;
+      const T=H().tier;if(T){const g=H().green,t=(ball.x-g[0])*T[0]+(ball.y-g[1])*T[1]-T[2];if(Math.abs(t)<1.1){const a=-T[3]*2.9*(1-Math.abs(t)/1.1);ball.vx+=T[0]*a*dt;ball.vy+=T[1]*a*dt;}}}
     if(shot)shot.lastLand={x:ball.x,y:ball.y};
     ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
     sp=Math.hypot(ball.vx,ball.vy);
@@ -1057,7 +1220,8 @@ function stepBall(dt){
     }
     if(shot&&shot.lipped&&pd>.8)shot.lipped=false;
     if(sp<.05){
-      const slope=tg==="green"?Math.hypot(...H().slope):0;
+      let slope=tg==="green"?Math.hypot(...H().slope):0;
+      {const T=H().tier;if(tg==="green"&&T){const g=H().green,t=(ball.x-g[0])*T[0]+(ball.y-g[1])*T[1]-T[2];if(Math.abs(t)<1)slope=99;}}
       if(slope<(ROLL_FRIC[tg]||20)*.9)rest();
     }
   }
@@ -1149,7 +1313,17 @@ function fwPath(c,S,pad){
   const {L,R}=fwEdges(S,pad);c.beginPath();c.moveTo(...L[0]);for(const p of L)c.lineTo(...p);for(let k=R.length-1;k>=0;k--)c.lineTo(...R[k]);c.closePath();
   const a=S[0],b=S[S.length-1];c.moveTo(a[0]+a[2]+pad,a[1]);c.arc(a[0],a[1],a[2]+pad,0,TAU);c.moveTo(b[0]+b[2]+pad,b[1]);c.arc(b[0],b[1],b[2]+pad,0,TAU);
 }
+// a small picture of the zones, blurred by scaling up: rough colour for the ground, darker tones for the maps
+function zoneImage(cols){const cv=document.createElement('canvas');cv.width=ZNX;cv.height=ZNY;const g=cv.getContext('2d'),im=g.createImageData(ZNX,ZNY),C=cols.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+  for(let j=0;j<ZNY;j++)for(let i=0;i<ZNX;i++){const k=(j*ZNX+i)*4;let r=0,gg=0,b=0;for(let z=0;z<4;z++){const w=ZW[k+z];r+=C[z][0]*w;gg+=C[z][1]*w;b+=C[z][2]*w;}im.data[k]=r;im.data[k+1]=gg;im.data[k+2]=b;im.data[k+3]=255;}
+  g.putImageData(im,0,0);return cv;}
+const ZONE_MAP_IMG=MIX?zoneImage(["#24361f","#4a4a2c","#7a5f3c","#1f3220"]):null;
+function wastePaint(c,col,canCol){
+  if(CANYONS.length){c.lineCap="round";for(const k of CANYONS){c.strokeStyle=canCol;c.lineWidth=k[4]+12;c.beginPath();c.moveTo(k[0],k[1]);c.lineTo(k[2],k[3]);c.stroke();}}
+  c.fillStyle=col;for(const h of HOLES)if(h.waste.length){ellPath(c,h.waste);c.fill();}
+}
 function drawCourse(c,detail,house){
+  if(MIX)wastePaint(c,"#b99d6d","#8a5f3e");
   c.lineCap="round";c.lineJoin="round";
   c.strokeStyle="rgba(196,180,140,.85)";c.lineWidth=3;
   // patio in front of the shade house
@@ -1177,8 +1351,8 @@ function drawCourse(c,detail,house){
     if(detail){c.fillStyle="rgba(160,200,90,.25)";for(let k=-7;k<7;k+=3)c.fillRect(k,-5,1.5,10);}
     c.restore();
     const g=h.green;
-    ellPath(c,[g],3);c.fillStyle="#70a043";c.fill();
-    ellPath(c,[g]);c.fillStyle="#8abb52";c.fill();
+    ellPath(c,[g,...h.glob],3);c.fillStyle="#70a043";c.fill();
+    ellPath(c,[g,...h.glob]);c.fillStyle="#8abb52";c.fill();
     if(detail){c.save();ellPath(c,[g]);c.clip();c.fillStyle="rgba(200,235,140,.14)";
       c.translate(g[0],g[1]);c.rotate(g[4]+1.2);for(let k=-40;k<40;k+=4)c.fillRect(k,-40,2,80);c.restore();}
     for(const b of h.bunkers){
@@ -1198,6 +1372,7 @@ function makeGroundTexture(){
   const c=document.createElement('canvas');c.width=Math.round(WW*PXM);c.height=Math.round(WH*PXM);
   const g=c.getContext('2d'),R=rnd(9);
   g.fillStyle="#4d6530";g.fillRect(0,0,c.width,c.height);
+  if(MIX){g.imageSmoothingEnabled=true;g.drawImage(zoneImage(["#4d6530","#77753f","#b8945f","#3f5a2c"]),0,0,ZNX*ZG*PXM,ZNY*ZG*PXM);}
   // patchy rough: drier straw patches and darker clumps at several scales
   for(let i=0;i<5200;i++){const x=R()*c.width,y=R()*c.height,r=(3+R()*R()*60)*PXM,v=R();
     g.fillStyle=v<.35?"rgba(30,45,15,.10)":v<.7?"rgba(120,128,60,.09)":"rgba(150,135,80,.07)";g.beginPath();g.ellipse(x,y,r,r*(.6+R()*.4),R()*3,0,TAU);g.fill();}
@@ -1208,6 +1383,15 @@ function makeGroundTexture(){
       if(i===8){c2.beginPath();c2.moveTo(a[0],a[1]);c2.quadraticCurveTo(a[0]+30,(a[1]+SHADE.y)/2,SHADE.x,SHADE.y-14);c2.moveTo(SHADE.x,SHADE.y+8);c2.quadraticCurveTo(SHADE.x+30,(SHADE.y+b[1])/2,b[0],b[1]);c2.stroke();continue;}
       c2.beginPath();c2.moveTo(a[0],a[1]);const mx=(a[0]+b[0])/2+(b[1]-a[1])*.15,my=(a[1]+b[1])/2-(b[0]-a[0])*.15;c2.quadraticCurveTo(mx,my,b[0],b[1]);c2.stroke();}
     c2.beginPath();c2.moveTo(CLUBHOUSE.x+20,CLUBHOUSE.y-12);c2.quadraticCurveTo(300,1220,HOLES[0].tee[0],HOLES[0].tee[1]);c2.stroke();};
+  if(MIX){
+    // canyon floor and walls, then sandy waste with pebbles
+    for(const k of CANYONS){g.lineCap="round";g.strokeStyle="#7a4f33";g.lineWidth=k[4]+26;g.beginPath();g.moveTo(k[0],k[1]);g.lineTo(k[2],k[3]);g.stroke();
+      g.strokeStyle="#9b6a45";g.lineWidth=k[4]+10;g.stroke();g.strokeStyle="#b98b5f";g.lineWidth=k[4]-2;g.stroke();}
+    for(const h of HOLES)if(h.waste.length){ellPath(g,h.waste,2);g.fillStyle="#a98d60";g.fill();ellPath(g,h.waste);g.fillStyle="#cfb487";g.fill();
+      g.save();ellPath(g,h.waste);g.clip();for(const e of h.waste)for(let k=0;k<260;k++){g.fillStyle=R()<.5?"rgba(120,95,65,.5)":"rgba(240,225,195,.5)";const r=.15+R()*.4;g.fillRect(e[0]+(R()-.5)*e[2]*2,e[1]+(R()-.5)*e[3]*2,r,r);}g.restore();}
+    // out-of-bounds line: a thin white strip along each boundary
+    g.strokeStyle="rgba(240,240,230,.55)";g.lineWidth=.35;for(const h of HOLES)for(const P of h.ob){g.beginPath();g.moveTo(...P[0]);for(const q of P)g.lineTo(...q);g.closePath();g.stroke();}
+  }
   g.strokeStyle="#6f6a58";g.lineWidth=3.4;paths(g);g.strokeStyle="#9c978a";g.lineWidth=2.4;paths(g);
   g.fillStyle="#8d8775";g.fillRect(SHADE.x-13,SHADE.y-14,26,24);
   for(const h of HOLES){
@@ -1229,9 +1413,11 @@ function makeGroundTexture(){
     for(let k=0;k<26;k++){g.fillStyle="rgba(110,85,50,.55)";g.fillRect((R()-.5)*12,(R()-.5)*8,.35,.2);}
     g.restore();
     const gr=h.green;
-    ellPath(g,[gr],3.2);g.fillStyle="#5f8a33";g.fill();        // collar
-    ellPath(g,[gr]);g.fillStyle="#7fb245";g.fill();
-    g.save();ellPath(g,[gr]);g.clip();g.translate(gr[0],gr[1]);g.rotate(gr[4]+1.2);
+    ellPath(g,[gr,...h.glob],3.2);g.fillStyle="#5f8a33";g.fill();        // collar
+    ellPath(g,[gr,...h.glob]);g.fillStyle="#7fb245";g.fill();
+    if(h.tier){const T=h.tier;g.save();ellPath(g,[gr,...h.glob]);g.clip();g.translate(gr[0]+T[0]*T[2],gr[1]+T[1]*T[2]);g.rotate(Math.atan2(T[1],T[0]));
+      g.fillStyle="rgba(20,50,10,.16)";g.fillRect(-1.2,-40,1.2,80);g.fillStyle="rgba(210,240,150,.12)";g.fillRect(0,-40,1.4,80);g.restore();}
+    g.save();ellPath(g,[gr,...h.glob]);g.clip();g.translate(gr[0],gr[1]);g.rotate(gr[4]+1.2);
     for(let k=-40;k<40;k+=2.5){g.fillStyle=(Math.round(k/2.5)&1)?"rgba(200,235,140,.16)":"rgba(20,50,10,.07)";g.fillRect(k,-40,2.5,80);}g.restore();
     for(const b of h.bunkers){
       ellPath(g,b,1.4);g.fillStyle="#4f6a2c";g.fill();          // grass lip
@@ -1278,13 +1464,35 @@ const ground=new THREE.Mesh(groundGeo,groundMat);
 ground.receiveShadow=true;scene.add(ground);
 // forest floor beyond the boundary
 {const m=new THREE.MeshLambertMaterial({color:"#34461f"});const big=3000;
- [[WW/2,-big/2,WW+2*big,big],[WW/2,WH+big/2,WW+2*big,big],[-big/2,WH/2,big,WH],[WW+big/2,WH/2,big,WH]].forEach(([x,z,w,d])=>{
+ if(MIX){const sand=new THREE.MeshLambertMaterial({color:"#a88a5c"});
+   [[WW/2,WH+big/2,WW+2*big,big,m],[-big/2,WH/2,big,WH,m],[WW+big/2,1100+(WH-1100)/2,big,WH-1100,sand]].forEach(([x,z,w,d,mm])=>{
+     const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mm);pl.rotation.x=-Math.PI/2;pl.position.set(x,.2,z);scene.add(pl);});}
+ else [[WW/2,-big/2,WW+2*big,big],[WW/2,WH+big/2,WW+2*big,big],[-big/2,WH/2,big,WH],[WW+big/2,WH/2,big,WH]].forEach(([x,z,w,d])=>{
    const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);pl.rotation.x=-Math.PI/2;pl.position.set(x,.2,z);scene.add(pl);});}
 // water sits at y=0: a dark, glossy surface that mirrors the sky, with slow ripples
 const waterN=normalTex(256,(u,v)=>{let s=0;[[3,1,.0],[1,4,1.3],[5,3,2.1],[7,-2,.7],[2,-6,2.9],[11,5,4.1]].forEach(([a,b,p],i)=>{s+=Math.sin(TAU*(a*u+b*v)+p)/(1+i*.6);});return s;},2.2);
 waterN.repeat.set(5,5);
 const waterMat=new THREE.MeshStandardMaterial({color:"#1c3a3c",roughness:.07,metalness:0,normalMap:waterN,normalScale:new THREE.Vector2(.28,.28),envMap:ENV,envMapIntensity:1.3});
 for(const w of ALLWATER){const m=new THREE.Mesh(new THREE.CircleGeometry(w[2]+3,48),waterMat);m.rotation.x=-Math.PI/2;m.position.set(w[0],0,w[1]);m.receiveShadow=true;scene.add(m);}
+if(MIX){
+  // open sea beyond the north shore and the links' east coast
+  const big=3000,sea=new THREE.MeshStandardMaterial({color:"#1f4a5a",roughness:.08,metalness:0,normalMap:waterN,normalScale:new THREE.Vector2(.35,.35),envMap:ENV,envMapIntensity:1.3});
+  [[WW/2,-big/2+1,WW+2*big,big],[WW+big/2-1,550,big,1100+2]].forEach(([x,z,w,d])=>{const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),sea);pl.rotation.x=-Math.PI/2;pl.position.set(x,-.02,z);scene.add(pl);});
+  // a lighthouse on the point above the 6th hole
+  const LH={x:1632,y:150},gy=groundH(LH.x,LH.y),gL=new THREE.Group();gL.position.set(LH.x,gy,LH.y);scene.add(gL);
+  const W=new THREE.MeshLambertMaterial({color:"#f1ece2"}),Rd=new THREE.MeshLambertMaterial({color:"#c0392b"}),Dk=new THREE.MeshLambertMaterial({color:"#2b3036"});
+  for(let k=0;k<5;k++){const t=new THREE.Mesh(new THREE.CylinderGeometry(2.2-k*.28,2.5-k*.28,3.6,20),k%2?Rd:W);t.position.y=1.8+k*3.6;t.castShadow=true;gL.add(t);}
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,1.8,12),new THREE.MeshBasicMaterial({color:"#fff3c4"}));lamp.position.y=19.9;gL.add(lamp);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(1.6,1.8,12),Dk);cap.position.y=21.7;gL.add(cap);
+  const rail=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.2,16),Dk);rail.position.y=18.9;gL.add(rail);
+  // white out-of-bounds stakes every 9 m along each boundary
+  const stakeG=new THREE.BoxGeometry(.09,1.1,.09);stakeG.translate(0,.55,0);const pts=[];
+  for(const h of HOLES)for(const P of h.ob)for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=dist(...a,...b);
+    if(a[0]<14&&b[0]<14||a[1]<14&&b[1]<14||a[0]>WW-14&&b[0]>WW-14||a[1]>WH-14&&b[1]>WH-14)continue;
+    for(let d=0;d<L;d+=9)pts.push([a[0]+(b[0]-a[0])*d/L,a[1]+(b[1]-a[1])*d/L]);}
+  if(pts.length){const st=new THREE.InstancedMesh(stakeG,new THREE.MeshLambertMaterial({color:"#f4f2ea"}),pts.length),dm=new THREE.Object3D();
+    pts.forEach(([x,y],i)=>{dm.position.set(x,groundH(x,y),y);dm.updateMatrix();st.setMatrixAt(i,dm.matrix);});st.castShadow=true;scene.add(st);}
+}
 
 // ---- distant mountains: two ridgelines fading into haze, like a course set in Gyeonggi hills ----
 {
@@ -1359,6 +1567,16 @@ const needleMat=new THREE.MeshLambertMaterial({map:NEEDLE_TEX,alphaTest:.4,side:
 const depthOf=tex=>new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:.5,side:THREE.DoubleSide});
 const LEAF_DEPTH=depthOf(LEAF_TEX),NEEDLE_DEPTH=depthOf(NEEDLE_TEX);
 const TREE_CHUNKS=[];
+// merge a few simple pieces into one geometry (non-indexed)
+function mergeParts(parts){const pos=[],nor=[];for(const [geo,mx] of parts){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(mx);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return o;}
+const M4=(x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,rz)),new THREE.Vector3(sx,sy,sz));
+// saguaro: a ribbed column with two arms that turn up; unit height
+const CACTUS_G=(()=>{const col=new THREE.CylinderGeometry(.11,.13,1,10),top=new THREE.SphereGeometry(.11,10,6,0,TAU,0,Math.PI/2),arm=new THREE.CylinderGeometry(.075,.075,1,8),el=new THREE.SphereGeometry(.075,8,6);
+  return mergeParts([[col,M4(0,.5,0)],[top,M4(0,1,0)],[arm,M4(.16,.42,0,0,Math.PI/2,1,.22,1)],[el,M4(.27,.42,0)],[arm,M4(.27,.56,0,0,0,1,.28,1)],[top,M4(.27,.7,0,0,0,.68,.68,.68)],
+    [arm,M4(-.15,.55,0,0,Math.PI/2,1,.2,1)],[el,M4(-.25,.55,0)],[arm,M4(-.25,.68,0,0,0,1,.26,1)],[top,M4(-.25,.81,0,0,0,.68,.68,.68)]]);})();
+// boulder: a lumpy rock, the same lumps wherever two faces share a corner
+const ROCK_G=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.22*Math.sin(x*4.1+y*2.3)+.14*Math.sin(z*5.3-x*1.7);p.setXYZ(i,x*n,y*n*.62,z*n);}g.computeVertexNormals();return g;})();
 {
   const trunkG=new THREE.CylinderGeometry(.42,.75,1,8,1,true);trunkG.translate(0,.5,0);
   const trunkM=new THREE.MeshLambertMaterial({map:BARK_TEX});
@@ -1367,9 +1585,16 @@ const TREE_CHUNKS=[];
   const CH=200,chunks=new Map();
   for(const t of TREES){const k=Math.floor(t.x/CH)+","+Math.floor(t.y/CH);if(!chunks.has(k))chunks.set(k,[]);chunks.get(k).push(t);}
   const dummy=new THREE.Object3D(),col=new THREE.Color();
-  for(const [k,list] of chunks){
+  for(let [k,list] of chunks){
     const [cx,cy]=k.split(",").map(Number),center=new THREE.Vector3(cx*CH+CH/2,12,cy*CH+CH/2),sphere=new THREE.Sphere(center,CH*.75+16);
-    const mk=(geo,mat,n,depth)=>{const g=geo.clone();g.boundingSphere=sphere.clone();const m=new THREE.InstancedMesh(g,mat,Math.max(1,n));m.count=n;m.castShadow=true;m.receiveShadow=true;if(depth)m.customDepthMaterial=depth;scene.add(m);return m;};
+    const mk=(geo,mat,n,depth)=>{const g=geo.clone();g.boundingSphere=sphere.clone();const m=new THREE.InstancedMesh(g,mat,Math.max(1,n));m.count=n;m.castShadow=true;m.receiveShadow=true;if(depth)m.customDepthMaterial=depth;
+      // every instanced mesh carries a colour buffer so all of them can share one shader; empty ones stay out of the scene
+      m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3);if(n>0)scene.add(m);return m;};
+    const cacti=list.filter(t=>t.kind===4),rocks=list.filter(t=>t.kind===5);list=list.filter(t=>t.kind<4);
+    if(cacti.length||rocks.length){const cm=mk(CACTUS_G,new THREE.MeshLambertMaterial({color:"#5f7f3a"}),cacti.length),rm=mk(ROCK_G,new THREE.MeshLambertMaterial({color:"#a07a5a"}),rocks.length);
+      cacti.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy-.15,t.y);dummy.rotation.set(0,t.rot,(t.v-.5)*.12);dummy.scale.set(t.h*.9,t.h,t.h*.9);dummy.updateMatrix();cm.setMatrixAt(i,dummy.matrix);col.set("#5f7f3a").multiplyScalar(.8+t.v*.35);cm.setColorAt(i,col);});
+      rocks.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy+t.h*.25,t.y);dummy.rotation.set(0,t.rot,0);dummy.scale.set(t.r,t.h,t.r*.85);dummy.updateMatrix();rm.setMatrixAt(i,dummy.matrix);col.set(t.v<.5?"#a07a5a":"#8c7462").multiplyScalar(.85+t.v*.3);rm.setColorAt(i,col);});
+      [cm,rm].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});TREE_CHUNKS.push({center,meshes:[cm,rm]});}
     const pines=list.filter(t=>t.kind===0),broad=list.filter(t=>t.kind!==0);
     const trunks=mk(trunkG,trunkM,list.length),pine=mk(PINE_G,needleMat,pines.length,NEEDLE_DEPTH),crowns=mk(CROWN_G,leafMat,broad.length*2,LEAF_DEPTH);
     list.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy-.3,t.y);dummy.rotation.set(0,t.rot,(t.v-.5)*.08);
@@ -1422,8 +1647,9 @@ function placeGrass(fx,fy){
     const tg=terrainAt(x,y);if(tg!=="rough")continue;if(onPath(x,y))continue;if(deckLift(x,y)>0)continue;if(dist(x,y,CLUBHOUSE.x,CLUBHOUSE.y)<30)continue;
     // shorter where the rough meets the fairway
     let edge=1;for(const h of HOLES){if(x<h.bb[0]||y<h.bb[1]||x>h.bb[2]||y>h.bb[3])continue;if(h.fwS.length){const d=fwDist(x,y,h);if(d<6)edge=Math.min(edge,.35+d/9);}const gq=ellQ(x,y,h.green);if(gq<1.8)edge=Math.min(edge,.3);}
-    const s=(.1+f1*.15)*edge;dummy.position.set(x,groundH(x,y)-.02,y);dummy.rotation.set(0,f2*TAU,0);dummy.scale.set(1,s*1.6,1);dummy.updateMatrix();
-    m.setMatrixAt(n,dummy.matrix);c.copy(cA).lerp(cB,f2*.6*f1);m.setColorAt(n,c);n++;}
+    const zl=MIX?zoneW(x,y,1):0;
+    const s=(.1+f1*.15)*edge*(1+zl*1.3);dummy.position.set(x,groundH(x,y)-.02,y);dummy.rotation.set(0,f2*TAU,0);dummy.scale.set(1,s*1.6,1);dummy.updateMatrix();
+    m.setMatrixAt(n,dummy.matrix);c.copy(cA).lerp(cB,Math.min(1,f2*.6*f1+zl*.75));m.setColorAt(n,c);n++;}
   m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;GRASS.cx=fx;GRASS.cy=fy;
 }
 // called every frame after the camera moves
@@ -2508,6 +2734,12 @@ setInterval(()=>{if(!$('people').hidden)renderPeople();if(watch)updateWatchbar()
 function setCard(on){$('app').classList.toggle('cardoff',!on);const b=$('cardtoggle');b.textContent=on?"기록표 숨기기":"기록표 보기";b.setAttribute('aria-expanded',String(on));try{localStorage.setItem('golf-card',on?'1':'0')}catch(e){}}
 $('pinview').addEventListener('click',togglePin);
 function openChr(){document.querySelectorAll('.chrbtn').forEach(b=>b.classList.toggle('on',b.dataset.sp===me.sp));$('chrpick').hidden=false;}
+// course choice: the page rebuilds the world for the chosen course
+$('crsname').textContent=COURSE_NAMES[COURSE_KEY];
+$('crs').addEventListener('click',()=>{document.querySelectorAll('.crsbtn').forEach(b=>b.classList.toggle('on',b.dataset.co===COURSE_KEY));$('crspick').hidden=false;});
+$('crsclose').addEventListener('click',()=>{$('crspick').hidden=true;});
+document.querySelectorAll('.crsbtn').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.co===COURSE_KEY){$('crspick').hidden=true;return;}
+  save();try{localStorage.setItem('golf-course',b.dataset.co);}catch(e){}say(`${COURSE_NAMES[b.dataset.co]}로 이동하는 중이에요…`);setTimeout(()=>location.reload(),150);}));
 $('chr').addEventListener('click',openChr);$('chrclose').addEventListener('click',()=>{$('chrpick').hidden=true;});
 document.querySelectorAll('.chrbtn').forEach(b=>b.addEventListener('click',()=>{setSpecies(b.dataset.sp);me.spChosen=true;$('chrpick').hidden=true;say(`${SPECIES[b.dataset.sp].name}로 바꿨어요. 잘 부탁해요!`);}));
 if(!me.spChosen)setTimeout(openChr,600);
@@ -2608,7 +2840,9 @@ function drawOverlay(t,dt){
   }
   // falling leaves drift with the wind as the camera sees it
   const rw=Math.cos(Math.atan2(wind.y,wind.x)-camYaw-Math.PI/2)*Math.hypot(wind.x,wind.y);
-  for(const l of leaves){
+  // leaves fall only where there are autumn trees: the forest, and a few larches in the mountains
+  const leafK=MIX?Math.min(1,zoneW(cam.position.x,cam.position.z,0)+zoneW(cam.position.x,cam.position.z,3)*.3):1;
+  for(const [li,l] of leaves.entries()){if(li>=leaves.length*leafK)break;
     l.x+=(-rw*8+Math.sin(t/700+l.p)*12)*dt;l.y+=l.v*dt;
     if(l.y>Hh+10){l.y=-10;l.x=Math.random()*W;}if(l.x>W+10)l.x=-10;if(l.x<-10)l.x=W+10;
     fx.save();fx.translate(l.x,l.y);fx.rotate(t/500+l.p);fx.fillStyle=l.c;fx.globalAlpha=.85;
@@ -2622,7 +2856,7 @@ function aimLen(){const c=CLUBS[me.club],L=LIE[ballLie()]||LIE.rough;return c.pu
 let miniBase=null;
 function drawSchematic(c,w,h){
   c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle="#24361f";c.fillRect(0,0,w,h);
-  c.scale(w/WW,h/WH);
+  c.scale(w/WW,h/WH);if(ZONE_MAP_IMG){c.imageSmoothingEnabled=true;c.drawImage(ZONE_MAP_IMG,0,0,ZNX*ZG,ZNY*ZG);}
   c.fillStyle="#2e4527";for(let i=0;i<TREES.length;i+=3){const t=TREES[i];c.fillRect(t.x-5,t.y-5,10,10);}
   drawCourse(c,false,true);c.fillStyle="#3c7b8c";blobPath(c,ALLWATER);c.fill();
   c.restore();
@@ -2658,7 +2892,7 @@ function drawMap(){
   const c=mapX,k=mapScale();
   c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle="#1b2a17";c.fillRect(0,0,w,h);
   c.save();c.translate(w/2-MAPV.cx*k,h/2-MAPV.cy*k);c.scale(k,k);
-  c.fillStyle="#24361f";c.fillRect(0,0,WW,WH);
+  c.fillStyle="#24361f";c.fillRect(0,0,WW,WH);if(ZONE_MAP_IMG){c.imageSmoothingEnabled=true;c.drawImage(ZONE_MAP_IMG,0,0,ZNX*ZG,ZNY*ZG);}
   c.fillStyle="#2e4527";const step=MAPV.zoom>2.5?1:3;for(let i=0;i<TREES.length;i+=step){const t=TREES[i];c.fillRect(t.x-t.r*.8,t.y-t.r*.8,t.r*1.6,t.r*1.6);}
   drawCourse(c,MAPV.zoom>2,true);c.fillStyle="#3c7b8c";blobPath(c,ALLWATER);c.fill();
   c.restore();
