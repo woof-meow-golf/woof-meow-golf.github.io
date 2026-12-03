@@ -207,10 +207,9 @@ button:focus-visible,#mini:focus-visible{outline:2px solid var(--paper);outline-
 
 <div class="app" id="app">
   <header>
-    <h1>멍냥 골프장<small id="crsname">단풍 코스</small></h1>
+    <h1>멍냥 골프장<small>숲 · 바닷가 · 사막 · 산악 18홀</small></h1>
     <div class="right">
       <button class="count pill" id="count" type="button" aria-expanded="false" aria-controls="people"><b>1</b>명</button>
-      <button id="crs" class="pill" type="button" aria-haspopup="dialog">코스</button>
       <button id="chr" class="pill" type="button" aria-haspopup="dialog">캐릭터</button>
       <button id="snd" class="pill" type="button" aria-pressed="false">소리 켜기</button>
     </div>
@@ -258,16 +257,6 @@ button:focus-visible,#mini:focus-visible{outline:2px solid var(--paper);outline-
     <div class="bag" id="bag" hidden role="dialog" aria-label="클럽 고르기">
       <div class="bag-head"><b>클럽 고르기</b><span id="bagnote"></span><button id="bagclose" class="pill" type="button">닫기</button></div>
       <div id="baglist"></div>
-    </div>
-    <div class="chrpick" id="crspick" hidden role="dialog" aria-label="코스 고르기">
-      <div class="chrcard"><b>어느 코스에서 칠까요?</b>
-        <div class="crsrow">
-          <button class="crsbtn" data-co="autumn" type="button"><span class="crsname">단풍 코스</span><span class="crsdesc">단풍 든 숲속 18홀 · 파70 · 편하게 한 바퀴</span></button>
-          <button class="crsbtn" data-co="mix" type="button"><span class="crsname">탐험 코스</span><span class="crsdesc">숲 · 바닷가 · 사막 협곡 · 산악 호수 18홀 · 파72 · 더 어려워요</span></button>
-        </div>
-        <small class="crsnote">코스마다 진행 기록이 따로 저장돼요.</small>
-        <button id="crsclose" class="pill" type="button">닫기</button>
-      </div>
     </div>
     <div class="chrpick" id="chrpick" hidden role="dialog" aria-label="캐릭터 고르기">
       <div class="chrcard"><b>누구로 칠까요?</b>
@@ -329,48 +318,7 @@ const angLerp=(a,b,k)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU
 
 // =================== course (meters) ===================
 // which course this page plays: the original autumn course, or the four-zone course
-const COURSE_KEY=(()=>{try{return localStorage.getItem('golf-course')==='mix'?'mix':'autumn';}catch(e){return'autumn';}})(),MIX=COURSE_KEY==='mix';
-const COURSE_NAMES={autumn:"단풍 코스",mix:"탐험 코스"};
-const HOLES_AUTUMN=[
- // 1 · gentle S-bend that swells at the landing zone
- {tee:[320,1180],via:[[305,1090],[328,1010],[306,920]],green:[330,832,17,13,.3],fwc:[[[318,1135,30],[302,1090,34],[322,1020,44],[322,975,36],[306,920,30],[318,862,24]]],bunkers:[[[300,862,9,5,.4],[293,872,6,4,0]],[[357,818,7,5,-.3]],[[352,1012,10,5,1.2]],[[286,1080,7,4,1.4]]],water:[],slope:[.25,-.2]},
- // 2 · par 3 over the pond, a small bail-out pad short and left
- {tee:[395,805],via:[],green:[555,690,15,12,-.5],fwc:[[[515,728,14],[535,712,16]]],bunkers:[[[578,668,9,5,-.6]],[[540,714,6,4,.2]]],water:[[478,752,26],[502,738,20],[462,770,15]],slope:[-.3,.15]},
- // 3 · cape: the fairway bends around a pond on the left
- {tee:[610,652],via:[[597,560],[580,470],[592,390]],green:[624,300,16,13,.1],fwc:[[[607,605,28],[594,545,36],[580,485,42],[584,425,34],[600,365,26],[612,332,20]]],bunkers:[[[558,440,8,5,1.4]],[[646,322,8,5,.5]],[[602,288,6,4,0]],[[612,500,7,4,1.2]]],water:[[543,507,16],[536,480,13]],slope:[.15,.35]},
- // 4 · cardinal par 5: two fairways, a creek between them, two bends
- {tee:[700,258],via:[[800,215],[905,190],[1030,205],[1120,250]],green:[1180,300,18,14,.6],fwc:[[[745,240,32],[800,215,40],[860,195,44],[915,189,32]],[[1022,203,30],[1075,222,44],[1120,250,36],[1152,278,24]]],bunkers:[[[880,163,11,6,-.2]],[[1158,282,8,5,.7]],[[1203,320,7,4,.4]],[[1100,262,9,5,.4]],[[835,228,6,4,0]]],water:[[945,213,11],[962,201,12],[980,191,12],[997,183,10]],slope:[-.2,-.3]},
- // 5 · par 3 to a green nearly ringed by water on the short side
- {tee:[1235,345],via:[],green:[1345,470,15,12,.9],fwc:[],bunkers:[[[1372,452,7,5,.9]]],water:[[1305,438,19],[1290,418,14],[1318,452,11],[1340,505,12],[1372,500,10]],slope:[.35,0]},
- // 6 · split fairway: safe left route, or a narrow shelf on the right past the bunker
- {tee:[1405,505],via:[[1440,620],[1465,700]],green:[1500,830,17,13,-.2],fwc:[[[1420,555,28],[1438,615,36],[1458,690,40],[1478,760,28],[1492,800,20]],[[1497,622,18],[1510,668,24]]],bunkers:[[[1500,700,9,5,1.3]],[[1476,850,8,5,-.4]],[[1523,812,6,4,.3]]],water:[],slope:[0,-.35]},
- // 7 · long sweeping dogleg left around the pond
- {tee:[1455,905],via:[[1360,935],[1290,975],[1200,1020]],green:[1110,1050,17,14,.2],fwc:[[[1415,915,30],[1360,935,40],[1310,962,46],[1255,995,36],[1200,1020,30],[1145,1040,22]]],bunkers:[[[1132,1026,8,5,.3]],[[1088,1070,7,4,-.2]],[[1335,915,9,5,.3]]],water:[[1300,1042,22],[1270,1050,16]],slope:[.3,.2]},
- // 8 · short par 3 across water, pad in front of the green
- {tee:[1050,1085],via:[],green:[905,1160,14,11,-.3],fwc:[[[925,1149,12],[938,1142,14]]],bunkers:[[[884,1140,7,4,-.5]],[[925,1180,6,4,.2]]],water:[[982,1128,21],[962,1144,17],[1000,1112,13]],slope:[-.15,-.3]},
- // 9 · home hole: an S that widens, with a pot bunker in the middle of the landing area
- {tee:[855,1170],via:[[760,1150],[700,1147],[642,1167],[580,1198]],green:[470,1235,18,14,-.1],fwc:[[[812,1168,30],[760,1150,38],[700,1146,44],[645,1166,36],[585,1196,30],[520,1222,22]]],bunkers:[[[622,1186,7,4,.3]],[[492,1213,8,5,.2]],[[450,1258,7,4,0]],[[700,1147,4,3,0]],[[742,1128,8,4,-.2]]],water:[],slope:[.3,-.15]},
- // ---- back nine ----
- // 10 · gentle S heading south from the shade house
- {tee:[560,1440],via:[[572,1530],[558,1625],[580,1715]],green:[600,1800,17,13,.2],fwc:[[[566,1488,30],[572,1535,38],[556,1625,44],[570,1690,34],[588,1750,26],[596,1775,20]]],bunkers:[[[530,1630,9,5,1.4]],[[624,1785,8,5,.3]],[[578,1822,7,4,0]]],water:[],slope:[.2,.25]},
- // 11 · along the top of the south lake, a centre-line bunker at the landing
- {tee:[660,1830],via:[[760,1868],[870,1858]],green:[980,1880,16,13,.4],fwc:[[[705,1850,30],[760,1868,40],[815,1872,44],[870,1858,34],[930,1866,24]]],bunkers:[[[812,1898,10,5,.1]],[[960,1858,8,5,.4]],[[1002,1900,6,4,0]],[[790,1862,4,3,0]]],water:[],slope:[-.25,.2]},
- // 12 · par 3 across a pond to a green tucked behind two bunkers
- {tee:[1030,1858],via:[],green:[1180,1945,15,12,.6],fwc:[[[1140,1920,12],[1155,1930,14]]],bunkers:[[[1200,1925,7,4,.6]],[[1170,1968,8,4,.2]]],water:[[1095,1900,20],[1115,1915,15]],slope:[.3,-.1]},
- // 13 · long par 5 bending south, a creek splits the fairway
- {tee:[1240,1905],via:[[1340,1980],[1420,2100],[1440,2220]],green:[1420,2330,18,14,-.3],fwc:[[[1280,1930,32],[1340,1980,42],[1385,2035,40],[1415,2088,30]],[[1430,2165,30],[1442,2220,42],[1432,2280,26]]],bunkers:[[[1300,1990,10,5,.7]],[[1400,2310,8,5,-.3]],[[1445,2345,7,4,.2]],[[1462,2200,8,5,1.4]]],water:[[1412,2128,12],[1430,2140,12],[1448,2135,10]],slope:[-.3,.2]},
- // 14 · back west along the bottom of the course
- {tee:[1372,2385],via:[[1265,2420],[1150,2418]],green:[1050,2390,17,13,.1],fwc:[[[1325,2402,30],[1265,2420,40],[1205,2425,44],[1150,2418,32],[1095,2402,22]]],bunkers:[[[1235,2448,10,5,.1]],[[1072,2370,8,5,.3]],[[1030,2410,6,4,0]]],water:[],slope:[.2,-.3]},
- // 15 · short par 3 to a green ringed with sand
- {tee:[990,2352],via:[],green:[850,2290,15,12,-.4],fwc:[],bunkers:[[[872,2270,8,4,-.4]],[[828,2305,7,4,.3]],[[880,2312,6,3,.2]]],water:[],slope:[-.2,-.25]},
- // 16 · water short right of the landing zone
- {tee:[800,2335],via:[[690,2378],[580,2362]],green:[460,2318,17,14,.2],fwc:[[[755,2352,30],[690,2378,42],[635,2380,44],[580,2362,34],[520,2340,24]]],bunkers:[[[660,2405,9,5,.1]],[[480,2296,8,5,.3]],[[440,2338,6,4,0]],[[600,2338,6,4,.2]]],water:[[700,2440,22],[740,2450,16]],slope:[.25,.2]},
- // 17 · climbing north toward home
- {tee:[420,2262],via:[[385,2150],[362,2040]],green:[380,1930,16,13,.5],fwc:[[[408,2215,30],[385,2150,40],[370,2095,44],[362,2040,32],[372,1975,22]]],bunkers:[[[408,2095,9,5,1.4]],[[400,1945,7,5,.5]],[[358,1915,6,4,0]]],water:[],slope:[-.2,.3]},
- // 18 · finishing par 5 back to the clubhouse, a creek to carry with the second shot
- {tee:[335,1882],via:[[300,1780],[322,1680],[300,1580]],green:[335,1465,18,14,0],fwc:[[[325,1840,32],[300,1780,42],[320,1700,44],[318,1650,34]],[[302,1590,32],[312,1535,36],[330,1495,24]]],bunkers:[[[275,1690,10,5,1.4]],[[358,1478,8,5,.3]],[[312,1450,7,4,0]],[[345,1560,8,4,.2]]],water:[[322,1622,9],[305,1618,9],[288,1622,8]],slope:[.25,-.2]},
-];
-const LAKE_AUTUMN=[[930,640,70],[1000,682,60],[880,700,45],[960,725,40],[930,2090,60],[1000,2120,65],[1060,2090,40],[960,2150,40]];
+const COURSE_KEY='mix',MIX=true;
 const CLUBHOUSE={x:250,y:1300,w:34,h:20};
 // =================== 탐험 코스: four zones on one course ===================
 // zone: 0 단풍 숲 · 1 바닷가 링크스 · 2 사막 협곡 · 3 산악 호수
@@ -399,25 +347,25 @@ const HOLES_MIX=[
   bunkers:[[[948,224,9,5,.2]],[[1086,316,7,4,.3]],[[1128,280,6,4,.3]]],water:[],slope:[.3,.2],
   trees:[[985,292,6,3,15],[1000,305,5.5,1,14],[1015,296,6,2,16],[995,320,5,3,13],[1022,318,5.5,1,15],[1040,330,5,0,17]]},
  // ---- 바닷가 링크스 ----
- // 5 · along the shore: the sea and out-of-bounds stakes left, dunes right
- {zone:1,tee:[1172,246],via:[[1268,204],[1380,182]],green:[1490,162,15,11,-.2],fwc:[[[1206,232,24],[1268,206,30],[1330,192,32],[1380,184,26],[1440,172,20]]],
-  bunkers:[[[1296,222,3.5,3,0]],[[1318,180,3,2.6,0]],[[1468,180,4,3,0]],[[1505,142,3.5,3,0]]],water:[],slope:[.4,-.3],
-  ob:[[[1150,300],[1520,248],[1520,330],[1150,380]]]},
- // 6 · par 3 over the sea inlet to a green on the cliff top
+ // 5 · heading out to the sea: the fairway runs toward the shore and the green sits on the beach, open water behind it
+ {zone:1,tee:[1160,300],via:[[1260,232],[1360,178]],green:[1470,150,15,11,-.3],fwc:[[[1192,280,26],[1260,234,30],[1315,202,32],[1360,180,28],[1420,160,22]]],
+  bunkers:[[[1300,176,3.5,3,0]],[[1352,140,3,2.6,0]],[[1466,170,4,3,0]],[[1508,136,3.5,3,0]]],water:[],slope:[.4,-.3],
+  ob:[[[1250,330],[1520,250],[1520,340],[1250,420]]]},
+ // 6 · par 3 over the sea inlet to a green on the cliff top, open sea behind
  {zone:1,tee:[1538,228],via:[],green:[1602,402,14,11,1.2],fwc:[],
   bunkers:[[[1585,420,4,3,0]],[[1622,384,3.5,3,0]]],water:[[1568,300,28],[1590,322,24],[1545,318,18]],slope:[-.25,.45]},
- // 7 · par 5 down the coast through the "bone road" — a line of pot bunkers to thread
- {zone:1,tee:[1592,452],via:[[1562,560],[1522,700],[1500,842]],green:[1462,962,17,12,.4],fwc:[[[1586,492,24],[1564,560,30],[1544,630,30],[1522,700,32],[1508,780,30],[1494,860,24],[1478,920,18]]],
-  bunkers:[[[1556,600,3,3,0]],[[1540,646,3,3,0]],[[1528,680,3,3,0]],[[1520,720,3,3,0]],[[1512,752,3,3,0]],[[1506,790,3,3,0]],[[1532,742,2.6,2.6,0]],[[1496,700,2.6,2.6,0]],[[1478,940,4,3,0]],[[1446,984,4,3,0]]],
+ // 7 · par 5 on a strip of land between the open sea and the cove, through the "bone road" of pot bunkers
+ {zone:1,tee:[1548,470],via:[[1608,560],[1614,640],[1606,700],[1592,830]],green:[1572,950,17,12,.3],fwc:[[[1566,498,24],[1608,560,28],[1614,640,28],[1606,700,30],[1600,770,28],[1592,830,24],[1582,900,18]]],
+  bunkers:[[[1606,612,3,3,0]],[[1620,648,3,3,0]],[[1604,684,3,3,0]],[[1618,720,3,3,0]],[[1600,756,3,3,0]],[[1614,792,3,3,0]],[[1556,930,4,3,0]],[[1590,975,4,3,0]]],
   water:[],slope:[-.35,.3]},
- // 8 · drivable par 4 to a bone-shaped green guarded by a deep pot bunker in front
- {zone:1,tee:[1422,1012],via:[[1330,990]],green:[1172,966,15,8,-.15],fwc:[[[1398,1006,22],[1330,990,26],[1270,982,22]]],
-  bunkers:[[[1212,972,4,3.4,0]],[[1180,990,3,2.6,0]],[[1150,945,3,2.6,0]]],water:[],slope:[.25,.3],
+ // 8 · drivable par 4 along the cove's shore to a bone-shaped green
+ {zone:1,tee:[1530,1035],via:[[1420,975]],green:[1296,948,15,8,-.25],fwc:[[[1505,1022,22],[1420,976,26],[1352,958,22]]],
+  bunkers:[[[1334,956,4,3.4,0]],[[1300,972,3,2.6,0]],[[1270,928,3,2.6,0]]],water:[],slope:[.25,.3],
   glob:null},
- // 9 · into the wind back to the shade house, dunes squeezing the landing area
- {zone:1,tee:[1110,880],via:[[1090,990],[1100,1100]],green:[1132,1188,16,12,.6],fwc:[[[1106,916,24],[1092,970,28],[1090,1030,30],[1100,1100,26],[1114,1150,20]]],
-  bunkers:[[[1066,1010,4,3,0]],[[1118,1040,3.5,3,0]],[[1150,1170,4,3,0]],[[1110,1206,3.5,3,0]]],water:[],slope:[-.3,-.35],
-  ob:[[[1020,860],[1052,860],[1046,1180],[1010,1180]]]},
+ // 9 · from the cove's edge back to the shade house, into the sea wind
+ {zone:1,tee:[1225,918],via:[[1190,1010],[1170,1100]],green:[1176,1180,16,12,.6],fwc:[[[1218,948,24],[1196,1000,28],[1180,1060,28],[1170,1110,24],[1172,1150,20]]],
+  bunkers:[[[1146,1030,4,3,0]],[[1206,1070,3.5,3,0]],[[1196,1166,4,3,0]],[[1152,1196,3.5,3,0]]],water:[],slope:[-.3,-.35],
+  ob:[[[1080,880],[1118,880],[1112,1190],[1076,1190]]]},
  // ---- 사막 협곡 ----
  // 10 · tee on top of a mesa, a big drop down to a fairway between sandy waste
  {zone:2,tee:[1262,1388],via:[[1300,1470],[1340,1560]],green:[1372,1668,16,12,.3],fwc:[[[1282,1440,26],[1300,1475,32],[1320,1520,34],[1340,1565,28],[1356,1620,22]]],
@@ -457,13 +405,15 @@ const HOLES_MIX=[
 HOLES_MIX[7].glob=bone(HOLES_MIX[7].green);
 // the sea: north shore and east coast of the links
 const SEA_MIX=[];for(let x=40;x<=1900;x+=120)SEA_MIX.push([x,-130,230]);for(let y=180;y<=1060;y+=120)SEA_MIX.push([1880,y,215]);
+// the shoreline pulled in close along the links, and a cove that holes 7 to 9 play around
+for(let x=1120;x<=1600;x+=55)SEA_MIX.push([x,40,75]);for(let y=250;y<=1060;y+=60)SEA_MIX.push([1730,y,80]);SEA_MIX.push([1400,790,105],[1320,840,75],[1460,860,60]);
 const LAKE_MIX=[...SEA_MIX,[470,1960,34],[430,1990,26]];
 // big landforms: mountains and mesas raise the ground, the canyon cuts it
 const MOUNTS_MIX=[[470,2330,110,38],[560,2420,130,22],[120,2300,190,30],[90,1980,170,24],[760,2440,140,14],[640,1880,90,10],[160,1600,120,12]];
 const MESAS_MIX=[[1262,1388,46,14],[1600,1760,70,12],[1080,2400,90,10],[1660,2100,60,16]];
 const CANYONS_MIX=[[1380,1990,1600,2050,16,9]];
 
-const HOLES=MIX?HOLES_MIX:HOLES_AUTUMN,LAKE=MIX?LAKE_MIX:LAKE_AUTUMN;
+const HOLES=HOLES_MIX,LAKE=LAKE_MIX;
 const MOUNTS=MIX?MOUNTS_MIX:[],MESAS=MIX?MESAS_MIX:[],CANYONS=MIX?CANYONS_MIX:[];
 const SHADE=MIX?{x:1150,y:1292}:{x:520,y:1335};  // 그늘집, between the 9th green and the 10th tee
 // pavilion local coordinates (x across, z toward the open front); the model is turned to face north
@@ -573,7 +523,8 @@ function macroH(x,y){
 }
 function rawH(x,y,wd){
   if(wd<0)return .25-1.45*sm(0,4,-wd);
-  return .25+sm(2,35,wd)*((hills(x,y)+2.3)*1.15+(MIX?macroH(x,y):0));
+  // on the links the land slopes gently down to the beach over a longer run, so the sea shows from the tees
+  return .25+sm(2,MIX?35+110*zoneW(x,y,1):35,wd)*((hills(x,y)+2.3)*1.15+(MIX?macroH(x,y):0));
 }
 for(const h of HOLES){h.gh=rawH(h.green[0],h.green[1],waterDist(h.green[0],h.green[1]));h.th=rawH(h.tee[0],h.tee[1],waterDist(h.tee[0],h.tee[1]))+.2;}
 function groundH(x,y){
@@ -613,13 +564,15 @@ const TREES=[],TGRID=new Map(),TG=20;
     if(dist(x,y,SHADE.x,SHADE.y)<34)continue;
     if(dist(x,y,320,1230)<30)continue;
     let pd=1e9;for(const p of paths)pd=Math.min(pd,polyDist(x,y,p));if(pd<5)continue;
-    const p=d<14?0:d<38?.14:d<70?.42:.72;
+    const p=d<14?0:d<38?(zoneAt(x,y)===2?.32:.14):d<70?.42:.72;
     if(R()>Math.max(p,zoneAt(x,y)===3&&d>=14?Math.min(1,p*1.5):p))continue;
     // each zone grows its own: autumn mix in the forest, a few wind-bent pines on the links,
     // cacti and boulders in the desert, dark pines with a few golden larches in the mountains
     const z=zoneAt(x,y);let kind,t;
     if(z===1){if(R()>.16)continue;kind=0;t={x,y,r:2.6+R()*2,kind,h:6+R()*5,v:R(),rot:R()*TAU};}
-    else if(z===2){if(R()>.3)continue;const q=R();kind=q<.62?4:5;t={x,y,r:kind===4?1.1+R()*.6:1.4+R()*2.4,kind,h:kind===4?3+R()*3.5:1+R()*1.8,v:R(),rot:R()*TAU};}
+    else if(z===2){if(R()>.6)continue;const q=R();kind=q<.2?4:q<.62?5:q<.78?6:7;
+      t=kind===4?{x,y,r:1.1+R()*.6,kind,h:3+R()*3.5,v:R(),rot:R()*TAU}:kind===5?{x,y,r:1.2+R()*R()*6.5,kind,h:.8+R()*R()*4.5,v:R(),rot:R()*TAU}
+       :kind===6?{x,y,r:1.4,kind,h:4+R()*4,v:R(),rot:R()*TAU}:{x,y,r:.6+R()*.5,kind,h:.7+R()*.5,v:R(),rot:R()*TAU};}
     else if(z===3){if(p<.5&&R()>p*1.7)continue;kind=R()<.82?0:2;t={x,y,r:(d>60?5:3.8)+R()*3,kind,h:14+R()*12,v:R(),rot:R()*TAU};}
     else{const k=R();kind=k<.42?0:k<.62?1:k<.78?2:3;t={x,y,r:(d>60?5.5:4.2)+R()*3.6,kind,h:12+R()*10,v:R(),rot:R()*TAU};}
     TREES.push(t);const key=Math.floor(x/TG)+","+Math.floor(y/TG);
@@ -1243,7 +1196,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const FOG=new THREE.Color("#c3cdd0");
-scene.fog=new THREE.Fog(FOG,90,560);
+scene.fog=new THREE.Fog(FOG.clone(),90,560);const DUST_FOG=new THREE.Color("#d9c49d");
 const cam=new THREE.PerspectiveCamera(55,1,.1,6000);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 const SUN=new THREE.Vector3(-.62,.42,-.6).normalize();
@@ -1389,6 +1342,12 @@ function makeGroundTexture(){
       g.strokeStyle="#9b6a45";g.lineWidth=k[4]+10;g.stroke();g.strokeStyle="#b98b5f";g.lineWidth=k[4]-2;g.stroke();}
     for(const h of HOLES)if(h.waste.length){ellPath(g,h.waste,2);g.fillStyle="#a98d60";g.fill();ellPath(g,h.waste);g.fillStyle="#cfb487";g.fill();
       g.save();ellPath(g,h.waste);g.clip();for(const e of h.waste)for(let k=0;k<260;k++){g.fillStyle=R()<.5?"rgba(120,95,65,.5)":"rgba(240,225,195,.5)";const r=.15+R()*.4;g.fillRect(e[0]+(R()-.5)*e[2]*2,e[1]+(R()-.5)*e[3]*2,r,r);}g.restore();}
+    // the desert floor: sun-cracked hardpan, wind ripples, scattered stones and dark scrub stains
+    {const RD=rnd(717);for(let i=0;i<26000;i++){const x=RD()*WW,y=RD()*WH;if(zoneW(x,y,2)<.6)continue;const tg=terrainAt(x,y);if(tg!=="waste")continue;const v=RD();
+      if(v<.42){g.strokeStyle="rgba(110,78,48,.38)";g.lineWidth=.12+RD()*.12;g.beginPath();g.moveTo(x,y);let a=RD()*TAU,px=x,py=y;for(let k=0;k<4;k++){a+=(RD()-.5)*1.6;px+=Math.cos(a)*(1.2+RD()*2.2);py+=Math.sin(a)*(1.2+RD()*2.2);g.lineTo(px,py);}g.stroke();}
+      else if(v<.62){g.strokeStyle="rgba(235,215,175,.28)";g.lineWidth=.35;g.beginPath();g.moveTo(x-3,y);g.quadraticCurveTo(x,y-.8,x+3,y);g.stroke();}
+      else if(v<.9){g.fillStyle=RD()<.5?"rgba(95,70,50,.55)":"rgba(160,120,90,.5)";const r=.2+RD()*.6;g.beginPath();g.ellipse(x,y,r,r*.7,RD()*3,0,TAU);g.fill();}
+      else{g.fillStyle="rgba(120,90,55,.16)";g.beginPath();g.ellipse(x,y,2+RD()*5,1.5+RD()*3,RD()*3,0,TAU);g.fill();}}}
     // out-of-bounds line: a thin white strip along each boundary
     g.strokeStyle="rgba(240,240,230,.55)";g.lineWidth=.35;for(const h of HOLES)for(const P of h.ob){g.beginPath();g.moveTo(...P[0]);for(const q of P)g.lineTo(...q);g.closePath();g.stroke();}
   }
@@ -1396,8 +1355,9 @@ function makeGroundTexture(){
   g.fillStyle="#8d8775";g.fillRect(SHADE.x-13,SHADE.y-14,26,24);
   for(const h of HOLES){
     for(const S of h.fwS){
-      g.fillStyle="#56732f";fwPath(g,S,4.5);g.fill();          // first cut of rough
-      g.fillStyle="#6a8f35";fwPath(g,S,0);g.fill();            // fairway
+      const dry=h.zone===2;   // desert fairways: thin, sun-burnt turf on hard sand
+      g.fillStyle=dry?"#8a8247":"#56732f";fwPath(g,S,dry?2.5:4.5);g.fill();          // first cut of rough
+      g.fillStyle=dry?"#8b9445":"#6a8f35";fwPath(g,S,0);g.fill();            // fairway
       // mowing stripes: light and dark bands across the line of play
       g.save();fwPath(g,S,0);g.clip();
       const E=fwEdges(S,6);let acc=0,on=false,start=0;
@@ -1429,8 +1389,11 @@ function makeGroundTexture(){
     }
   }
   // pond banks: muddy edge and reeds-coloured margin
-  blobPath(g,ALLWATER.map(w=>[w[0],w[1],w[2]+3.5]));g.fillStyle="#5a6b33";g.fill();
-  blobPath(g,ALLWATER.map(w=>[w[0],w[1],w[2]+1.2]));g.fillStyle="#6c5d40";g.fill();
+  if(MIX){blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+9]));g.fillStyle="#bfa877";g.fill();blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+4]));g.fillStyle="#d9c79c";g.fill();
+    blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+1.6]));g.fillStyle="#e9e4d4";g.fill();}
+  const PONDS=ALLWATER.filter(w=>!MIX||!SEA_MIX.includes(w));
+  blobPath(g,PONDS.map(w=>[w[0],w[1],w[2]+3.5]));g.fillStyle="#5a6b33";g.fill();
+  blobPath(g,PONDS.map(w=>[w[0],w[1],w[2]+1.2]));g.fillStyle="#6c5d40";g.fill();
   blobPath(g,ALLWATER);g.fillStyle="#2f3b2c";g.fill();
   // tree-foot shading reads as ambient occlusion where real shadows don't reach
   for(const t of TREES){g.fillStyle="rgba(22,30,10,.18)";g.beginPath();g.arc(t.x+t.r*.3,t.y+t.r*.2,t.r*1.15,0,TAU);g.fill();g.fillStyle="rgba(60,45,25,.22)";g.beginPath();g.arc(t.x,t.y,t.r*.45,0,TAU);g.fill();}
@@ -1465,7 +1428,7 @@ ground.receiveShadow=true;scene.add(ground);
 // forest floor beyond the boundary
 {const m=new THREE.MeshLambertMaterial({color:"#34461f"});const big=3000;
  if(MIX){const sand=new THREE.MeshLambertMaterial({color:"#a88a5c"});
-   [[WW/2,WH+big/2,WW+2*big,big,m],[-big/2,WH/2,big,WH,m],[WW+big/2,1100+(WH-1100)/2,big,WH-1100,sand]].forEach(([x,z,w,d,mm])=>{
+   [[700/2-big/2,WH+big/2,700+big,big,m],[700+(WW+big-700)/2,WH+big/2,WW+big-700,big,sand],[-big/2,WH/2,big,WH,m],[WW+big/2,1100+(WH-1100)/2,big,WH-1100,sand]].forEach(([x,z,w,d,mm])=>{
      const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mm);pl.rotation.x=-Math.PI/2;pl.position.set(x,.2,z);scene.add(pl);});}
  else [[WW/2,-big/2,WW+2*big,big],[WW/2,WH+big/2,WW+2*big,big],[-big/2,WH/2,big,WH],[WW+big/2,WH/2,big,WH]].forEach(([x,z,w,d])=>{
    const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);pl.rotation.x=-Math.PI/2;pl.position.set(x,.2,z);scene.add(pl);});}
@@ -1473,11 +1436,19 @@ ground.receiveShadow=true;scene.add(ground);
 const waterN=normalTex(256,(u,v)=>{let s=0;[[3,1,.0],[1,4,1.3],[5,3,2.1],[7,-2,.7],[2,-6,2.9],[11,5,4.1]].forEach(([a,b,p],i)=>{s+=Math.sin(TAU*(a*u+b*v)+p)/(1+i*.6);});return s;},2.2);
 waterN.repeat.set(5,5);
 const waterMat=new THREE.MeshStandardMaterial({color:"#1c3a3c",roughness:.07,metalness:0,normalMap:waterN,normalScale:new THREE.Vector2(.28,.28),envMap:ENV,envMapIntensity:1.3});
-for(const w of ALLWATER){const m=new THREE.Mesh(new THREE.CircleGeometry(w[2]+3,48),waterMat);m.rotation.x=-Math.PI/2;m.position.set(w[0],0,w[1]);m.receiveShadow=true;scene.add(m);}
+const SEA_SET=new Set(MIX?SEA_MIX:[]);
+const seaMat=new THREE.MeshStandardMaterial({color:"#2c6f88",roughness:.08,metalness:0,normalMap:waterN,normalScale:new THREE.Vector2(.35,.35),envMap:ENV,envMapIntensity:1.3});
+seaMat.fog=false;   // the open sea keeps its colour all the way to the horizon instead of fading into the haze
+for(const w of ALLWATER){const m=new THREE.Mesh(new THREE.CircleGeometry(w[2]+3,48),SEA_SET.has(w)?seaMat:waterMat);m.rotation.x=-Math.PI/2;m.position.set(w[0],0,w[1]);m.receiveShadow=true;scene.add(m);}
 if(MIX){
   // open sea beyond the north shore and the links' east coast
-  const big=3000,sea=new THREE.MeshStandardMaterial({color:"#1f4a5a",roughness:.08,metalness:0,normalMap:waterN,normalScale:new THREE.Vector2(.35,.35),envMap:ENV,envMapIntensity:1.3});
+  const big=3000,sea=seaMat;
   [[WW/2,-big/2+1,WW+2*big,big],[WW+big/2-1,550,big,1100+2]].forEach(([x,z,w,d])=>{const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),sea);pl.rotation.x=-Math.PI/2;pl.position.set(x,-.02,z);scene.add(pl);});
+  // lonely red buttes on the horizon past the desert
+  {const rockM=new THREE.MeshLambertMaterial({color:"#a8613a"}),talusM=new THREE.MeshLambertMaterial({color:"#b98457"});
+   for(const [x,z,r,hh] of [[1960,1520,110,70],[2120,1980,170,100],[1880,2380,80,48],[1960,2760,150,85],[1400,2860,120,70],[880,2900,70,40],[2300,1450,90,55]]){
+     const top=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,hh,22,3),rockM);top.position.set(x,hh/2+hh*.25,z);scene.add(top);
+     const talus=new THREE.Mesh(new THREE.CylinderGeometry(r*1.05,r*1.7,hh*.35,22),talusM);talus.position.set(x,hh*.17,z);scene.add(talus);}}
   // a lighthouse on the point above the 6th hole
   const LH={x:1632,y:150},gy=groundH(LH.x,LH.y),gL=new THREE.Group();gL.position.set(LH.x,gy,LH.y);scene.add(gL);
   const W=new THREE.MeshLambertMaterial({color:"#f1ece2"}),Rd=new THREE.MeshLambertMaterial({color:"#c0392b"}),Dk=new THREE.MeshLambertMaterial({color:"#2b3036"});
@@ -1500,6 +1471,7 @@ if(MIX){
     const N=220,pos=[],col=[],R=rnd(seed),ph=[R()*6,R()*6,R()*6,R()*6],ct=new THREE.Color(colTop),cb=new THREE.Color(colBot);
     for(let i=0;i<=N;i++){const a=i/N*TAU,h=hMin+(hMax-hMin)*(.5+.25*Math.sin(a*3+ph[0])+.15*Math.sin(a*7+ph[1])+.07*Math.sin(a*17+ph[2])+.03*Math.sin(a*41+ph[3]));
       const r=R0+Math.sin(a*5+ph[1])*120,x=C[0]+Math.cos(a)*r,z=C[1]+Math.sin(a)*r;
+      if(MIX){const seaK=Math.max(sm(300,-600,z),Math.min(sm(WW+200,WW+900,x),sm(1900,900,z)));if(seaK>0){const hh=-40;pos.push(x,-30,z,x,h+(hh-h)*seaK,z);col.push(cb.r,cb.g,cb.b,ct.r,ct.g,ct.b);continue;}}
       pos.push(x,-30,z,x,h,z);col.push(cb.r,cb.g,cb.b,ct.r,ct.g,ct.b);}
     const idx=[];for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);
@@ -1575,6 +1547,12 @@ const M4=(x,y,z,rx=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new THREE
 const CACTUS_G=(()=>{const col=new THREE.CylinderGeometry(.11,.13,1,10),top=new THREE.SphereGeometry(.11,10,6,0,TAU,0,Math.PI/2),arm=new THREE.CylinderGeometry(.075,.075,1,8),el=new THREE.SphereGeometry(.075,8,6);
   return mergeParts([[col,M4(0,.5,0)],[top,M4(0,1,0)],[arm,M4(.16,.42,0,0,Math.PI/2,1,.22,1)],[el,M4(.27,.42,0)],[arm,M4(.27,.56,0,0,0,1,.28,1)],[top,M4(.27,.7,0,0,0,.68,.68,.68)],
     [arm,M4(-.15,.55,0,0,Math.PI/2,1,.2,1)],[el,M4(-.25,.55,0)],[arm,M4(-.25,.68,0,0,0,1,.26,1)],[top,M4(-.25,.81,0,0,0,.68,.68,.68)]]);})();
+// a dead tree: a bleached, leaning trunk with a few bare forked branches; unit height
+const SNAG_G=(()=>{const c=(r0,r1)=>new THREE.CylinderGeometry(r0,r1,1,6);
+  return mergeParts([[c(.035,.06),M4(0,.5,0)],[c(.018,.03),M4(.12,.78,0,0,-.9,1,.38,1)],[c(.014,.024),M4(-.1,.86,.02,.2,.8,1,.3,1)],[c(.012,.02),M4(.02,1.06,0,0,-.2,1,.18,1)],
+    [c(.01,.016),M4(.25,.92,0,0,-.4,1,.16,1)],[c(.01,.016),M4(-.2,1,.03,0,.5,1,.14,1)],[c(.012,.02),M4(.06,.66,-.08,.9,0,1,.22,1)]]);})();
+// tumbleweed: a loose ball of dry twigs, here a fuzzy lumpy shell
+const WEED_G=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.28*Math.sin(x*9.1+y*5.3)*Math.sin(z*7.7);p.setXYZ(i,x*n,y*n*.85,z*n);}g.computeVertexNormals();return g;})();
 // boulder: a lumpy rock, the same lumps wherever two faces share a corner
 const ROCK_G=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.22*Math.sin(x*4.1+y*2.3)+.14*Math.sin(z*5.3-x*1.7);p.setXYZ(i,x*n,y*n*.62,z*n);}g.computeVertexNormals();return g;})();
 {
@@ -1590,7 +1568,11 @@ const ROCK_G=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.pos
     const mk=(geo,mat,n,depth)=>{const g=geo.clone();g.boundingSphere=sphere.clone();const m=new THREE.InstancedMesh(g,mat,Math.max(1,n));m.count=n;m.castShadow=true;m.receiveShadow=true;if(depth)m.customDepthMaterial=depth;
       // every instanced mesh carries a colour buffer so all of them can share one shader; empty ones stay out of the scene
       m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*3).fill(1),3);if(n>0)scene.add(m);return m;};
-    const cacti=list.filter(t=>t.kind===4),rocks=list.filter(t=>t.kind===5);list=list.filter(t=>t.kind<4);
+    const cacti=list.filter(t=>t.kind===4),rocks=list.filter(t=>t.kind===5),snags=list.filter(t=>t.kind===6),weeds=list.filter(t=>t.kind===7);list=list.filter(t=>t.kind<4);
+    if(snags.length||weeds.length){const sm2=mk(SNAG_G,new THREE.MeshLambertMaterial({color:"#9a8a78"}),snags.length),wm=mk(WEED_G,new THREE.MeshLambertMaterial({color:"#8a6f45",wireframe:true}),weeds.length);
+      snags.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy-.1,t.y);dummy.rotation.set((t.v-.5)*.25,t.rot,(t.v-.5)*.3);dummy.scale.set(t.h*.9,t.h,t.h*.9);dummy.updateMatrix();sm2.setMatrixAt(i,dummy.matrix);col.set(t.v<.5?"#9a8a78":"#7d6d5e");sm2.setColorAt(i,col);});
+      weeds.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy+t.h*.42,t.y);dummy.rotation.set(t.v*3,t.rot,0);dummy.scale.set(t.r,t.h*.5,t.r);dummy.updateMatrix();wm.setMatrixAt(i,dummy.matrix);col.set(t.v<.5?"#8a6f45":"#a08455");wm.setColorAt(i,col);});
+      [sm2,wm].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});TREE_CHUNKS.push({center,meshes:[sm2,wm]});}
     if(cacti.length||rocks.length){const cm=mk(CACTUS_G,new THREE.MeshLambertMaterial({color:"#5f7f3a"}),cacti.length),rm=mk(ROCK_G,new THREE.MeshLambertMaterial({color:"#a07a5a"}),rocks.length);
       cacti.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy-.15,t.y);dummy.rotation.set(0,t.rot,(t.v-.5)*.12);dummy.scale.set(t.h*.9,t.h,t.h*.9);dummy.updateMatrix();cm.setMatrixAt(i,dummy.matrix);col.set("#5f7f3a").multiplyScalar(.8+t.v*.35);cm.setColorAt(i,col);});
       rocks.forEach((t,i)=>{t.gy=groundH(t.x,t.y);dummy.position.set(t.x,t.gy+t.h*.25,t.y);dummy.rotation.set(0,t.rot,0);dummy.scale.set(t.r,t.h,t.r*.85);dummy.updateMatrix();rm.setMatrixAt(i,dummy.matrix);col.set(t.v<.5?"#a07a5a":"#8c7462").multiplyScalar(.85+t.v*.3);rm.setColorAt(i,col);});
@@ -2542,6 +2524,7 @@ function updateCam(dt){
   camPos.x+=(d.px-camPos.x)*k;camPos.y+=(d.py-camPos.y)*k;camPos.z+=(d.pz-camPos.z)*k;
   camLook.x+=(d.lx-camLook.x)*k;camLook.y+=(d.ly-camLook.y)*k;camLook.z+=(d.lz-camLook.z)*k;
   const floor=groundH(camPos.x,camPos.z)+.7;if(camPos.y<floor)camPos.y=floor;
+  if(MIX){const wd=zoneW(camPos.x,camPos.z,2);scene.fog.color.copy(FOG).lerp(DUST_FOG,wd*.85);}
   cam.position.copy(camPos);
   if(me.buff.tipsy>0){const T=performance.now()/1000,a=me.buff.tipsy;tmpV.set(camLook.x+Math.sin(T*.9)*.35*a,camLook.y+Math.sin(T*1.3)*.12*a,camLook.z+Math.cos(T*.7)*.35*a);cam.lookAt(tmpV);}
   else cam.lookAt(camLook);
@@ -2734,12 +2717,6 @@ setInterval(()=>{if(!$('people').hidden)renderPeople();if(watch)updateWatchbar()
 function setCard(on){$('app').classList.toggle('cardoff',!on);const b=$('cardtoggle');b.textContent=on?"기록표 숨기기":"기록표 보기";b.setAttribute('aria-expanded',String(on));try{localStorage.setItem('golf-card',on?'1':'0')}catch(e){}}
 $('pinview').addEventListener('click',togglePin);
 function openChr(){document.querySelectorAll('.chrbtn').forEach(b=>b.classList.toggle('on',b.dataset.sp===me.sp));$('chrpick').hidden=false;}
-// course choice: the page rebuilds the world for the chosen course
-$('crsname').textContent=COURSE_NAMES[COURSE_KEY];
-$('crs').addEventListener('click',()=>{document.querySelectorAll('.crsbtn').forEach(b=>b.classList.toggle('on',b.dataset.co===COURSE_KEY));$('crspick').hidden=false;});
-$('crsclose').addEventListener('click',()=>{$('crspick').hidden=true;});
-document.querySelectorAll('.crsbtn').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.co===COURSE_KEY){$('crspick').hidden=true;return;}
-  save();try{localStorage.setItem('golf-course',b.dataset.co);}catch(e){}say(`${COURSE_NAMES[b.dataset.co]}로 이동하는 중이에요…`);setTimeout(()=>location.reload(),150);}));
 $('chr').addEventListener('click',openChr);$('chrclose').addEventListener('click',()=>{$('chrpick').hidden=true;});
 document.querySelectorAll('.chrbtn').forEach(b=>b.addEventListener('click',()=>{setSpecies(b.dataset.sp);me.spChosen=true;$('chrpick').hidden=true;say(`${SPECIES[b.dataset.sp].name}로 바꿨어요. 잘 부탁해요!`);}));
 if(!me.spChosen)setTimeout(openChr,600);
