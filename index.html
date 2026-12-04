@@ -353,7 +353,7 @@ const HOLES_MIX=[
   ob:[[[1250,330],[1520,250],[1520,340],[1250,420]]]},
  // 6 · par 3 over the sea inlet to a green on the cliff top, open sea behind
  {zone:1,tee:[1538,228],via:[],green:[1602,402,14,11,1.2],fwc:[],
-  bunkers:[[[1585,420,4,3,0]],[[1622,384,3.5,3,0]]],water:[[1568,300,28],[1590,322,24],[1545,318,18]],slope:[-.25,.45]},
+  bunkers:[[[1585,420,4,3,0]],[[1622,384,3.5,3,0]]],water:[],slope:[-.25,.45]},
  // 7 · par 5 on a strip of land between the open sea and the cove, through the "bone road" of pot bunkers
  {zone:1,tee:[1548,470],via:[[1608,560],[1614,640],[1606,700],[1592,830]],green:[1572,950,17,12,.3],fwc:[[[1566,498,24],[1608,560,28],[1614,640,28],[1606,700,30],[1600,770,28],[1592,830,24],[1582,900,18]]],
   bunkers:[[[1606,612,3,3,0]],[[1620,648,3,3,0]],[[1604,684,3,3,0]],[[1618,720,3,3,0]],[[1600,756,3,3,0]],[[1614,792,3,3,0]],[[1556,930,4,3,0]],[[1590,975,4,3,0]]],
@@ -406,7 +406,11 @@ HOLES_MIX[7].glob=bone(HOLES_MIX[7].green);
 // the sea: north shore and east coast of the links
 const SEA_MIX=[];for(let x=40;x<=1900;x+=120)SEA_MIX.push([x,-130,230]);for(let y=180;y<=1060;y+=120)SEA_MIX.push([1880,y,215]);
 // the shoreline pulled in close along the links, and a cove that holes 7 to 9 play around
-for(let x=1120;x<=1600;x+=55)SEA_MIX.push([x,40,75]);for(let y=250;y<=1060;y+=60)SEA_MIX.push([1730,y,80]);SEA_MIX.push([1400,790,105],[1320,840,75],[1460,860,60]);
+for(let x=1120;x<=1600;x+=55)SEA_MIX.push([x,40,75]);for(let y=250;y<=1060;y+=60)SEA_MIX.push([1715,y,72]);SEA_MIX.push([1400,790,105],[1320,840,75],[1460,860,60]);
+// bays biting in along the 5th, the 8th and the green of the 9th, so the water runs right beside play
+SEA_MIX.push([1568,300,28],[1590,322,24],[1545,318,18],[1200,215,30],[1250,180,32],[1300,150,32],[1350,128,30],[1420,915,40],[1350,905,35],[1300,895,28],[1250,860,30]);
+// sea cliffs: the land stands tall right up to the water along these lines, then drops straight down
+const CLIFFS_MIX=[[1662,170,1652,1010,150,9],[1480,118,1665,132,60,11],[1575,330,1590,300,40,6]];
 const LAKE_MIX=[...SEA_MIX,[470,1960,34],[430,1990,26]];
 // big landforms: mountains and mesas raise the ground, the canyon cuts it
 const MOUNTS_MIX=[[470,2330,110,38],[560,2420,130,22],[120,2300,190,30],[90,1980,170,24],[760,2440,140,14],[640,1880,90,10],[160,1600,120,12]];
@@ -414,7 +418,7 @@ const MESAS_MIX=[[1262,1388,46,14],[1600,1760,70,12],[1080,2400,90,10],[1660,210
 const CANYONS_MIX=[[1380,1990,1600,2050,16,9]];
 
 const HOLES=HOLES_MIX,LAKE=LAKE_MIX;
-const MOUNTS=MIX?MOUNTS_MIX:[],MESAS=MIX?MESAS_MIX:[],CANYONS=MIX?CANYONS_MIX:[];
+const MOUNTS=MIX?MOUNTS_MIX:[],MESAS=MIX?MESAS_MIX:[],CANYONS=MIX?CANYONS_MIX:[],CLIFFS=MIX?CLIFFS_MIX:[];
 const SHADE=MIX?{x:1150,y:1292}:{x:520,y:1335};  // 그늘집, between the 9th green and the 10th tee
 // pavilion local coordinates (x across, z toward the open front); the model is turned to face north
 const PAV_TABLES=[[-3.6,6.6],[3.8,6.6]],PAV_STOOL_A=[.4,.4+Math.PI/2,.4+Math.PI,.4+Math.PI*1.5],PAV_DECK=.3;
@@ -521,10 +525,15 @@ function macroH(x,y){
   const wm=zoneW(x,y,3);if(wm>.02)h+=wm*(2.2*Math.sin(x*.012+.5)*Math.sin(y*.015+1.2)+2.2);
   return h;
 }
+function CLIFFS_TOP(x,y){let h=0;for(const c of CLIFFS){const d=segDist(x,y,c[0],c[1],c[2],c[3]);if(d<c[4])h=Math.max(h,c[5]*(1-sm(c[4]*.7,c[4],d)));}return h;}
 function rawH(x,y,wd){
   if(wd<0)return .25-1.45*sm(0,4,-wd);
   // on the links the land slopes gently down to the beach over a longer run, so the sea shows from the tees
-  return .25+sm(2,MIX?35+110*zoneW(x,y,1):35,wd)*((hills(x,y)+2.3)*1.15+(MIX?macroH(x,y):0));
+  const base=.25+sm(2,MIX?35+110*zoneW(x,y,1):35,wd)*((hills(x,y)+2.3)*1.15+(MIX?macroH(x,y):0));
+  if(!CLIFFS.length)return base;
+  // a cliff top: raise the land near the cliff line, but let it fall away only in the last few metres to the sea
+  const top=CLIFFS_TOP(x,y);if(top<=0)return base;
+  return base+top*sm(.5,6,wd);
 }
 for(const h of HOLES){h.gh=rawH(h.green[0],h.green[1],waterDist(h.green[0],h.green[1]));h.th=rawH(h.tee[0],h.tee[1],waterDist(h.tee[0],h.tee[1]))+.2;}
 function groundH(x,y){
@@ -547,7 +556,7 @@ const LIE_NAME={waste:"모래땅",tee:"티잉 그라운드",fairway:"페어웨�
 const ROLL_FRIC={waste:24,tee:7,fairway:6.5,fringe:4.5,green:MIX?1.9:2.2,rough:20,sand:60,water:99,ob:99};
 
 // trees: autumn mix, thinning near the playing lines
-const TREES=[],TGRID=new Map(),TG=20;
+const TREES=[],TGRID=new Map(),TG=20,WEST_ANIM=[];
 (()=>{
   const R=rnd(4242),paths=[];
   for(let i=0;i<HOLES.length;i++){const a=HOLES[i].green,b=HOLES[(i+1)%HOLES.length].tee;paths.push([[a[0],a[1]],[b[0],b[1]]]);}
@@ -570,14 +579,25 @@ const TREES=[],TGRID=new Map(),TG=20;
     // cacti and boulders in the desert, dark pines with a few golden larches in the mountains
     const z=zoneAt(x,y);let kind,t;
     if(z===1){if(R()>.16)continue;kind=0;t={x,y,r:2.6+R()*2,kind,h:6+R()*5,v:R(),rot:R()*TAU};}
-    else if(z===2){if(R()>.6)continue;const q=R();kind=q<.2?4:q<.62?5:q<.78?6:7;
-      t=kind===4?{x,y,r:1.1+R()*.6,kind,h:3+R()*3.5,v:R(),rot:R()*TAU}:kind===5?{x,y,r:1.2+R()*R()*6.5,kind,h:.8+R()*R()*4.5,v:R(),rot:R()*TAU}
+    else if(z===2){if(R()>.6)continue;if(x>985&&x<1145&&y>2145&&y<2215)continue;   // keep the film-set town clearconst q=R();kind=q<.4?4:q<.7?5:q<.82?6:7;
+      t=kind===4?{x,y,r:1.1+R()*.6,kind,h:3.5+R()*5,v:R(),rot:R()*TAU}:kind===5?{x,y,r:1.2+R()*R()*6.5,kind,h:.8+R()*R()*4.5,v:R(),rot:R()*TAU}
        :kind===6?{x,y,r:1.4,kind,h:4+R()*4,v:R(),rot:R()*TAU}:{x,y,r:.6+R()*.5,kind,h:.7+R()*.5,v:R(),rot:R()*TAU};}
     else if(z===3){if(p<.5&&R()>p*1.7)continue;kind=R()<.82?0:2;t={x,y,r:(d>60?5:3.8)+R()*3,kind,h:14+R()*12,v:R(),rot:R()*TAU};}
     else{const k=R();kind=k<.42?0:k<.62?1:k<.78?2:3;t={x,y,r:(d>60?5.5:4.2)+R()*3.6,kind,h:12+R()*10,v:R(),rot:R()*TAU};}
     TREES.push(t);const key=Math.floor(x/TG)+","+Math.floor(y/TG);
     if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);
   }
+  // boulders at the foot of the sea cliffs, half in the water
+  for(const c of CLIFFS){const L=dist(c[0],c[1],c[2],c[3]);for(let d=0;d<L;d+=7+R()*6){const t0=d/L;let x=c[0]+(c[2]-c[0])*t0,y=c[1]+(c[3]-c[1])*t0;
+    let best=null;for(let k=0;k<24;k++){const a=R()*TAU,rr=4+R()*c[4];const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr,wd=waterDist(px,py);if(wd<0&&wd>-7){best=[px,py];break;}}
+    if(!best)continue;const t={x:best[0],y:best[1],r:1.6+R()*3.2,kind:5,h:1.4+R()*3,v:R(),rot:R()*TAU};TREES.push(t);const key=Math.floor(t.x/TG)+","+Math.floor(t.y/TG);if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);}}
+  // tall saguaros lining both sides of every desert hole, like a western film backdrop
+  for(const h of HOLES){if(h.zone!==2)continue;const P=[h.tee,...h.via,[h.green[0],h.green[1]]];
+    for(let i=0;i<P.length-1;i++){const [ax,ay]=P[i],[bx,by]=P[i+1],L=dist(ax,ay,bx,by),nx=-(by-ay)/L,ny=(bx-ax)/L;
+      for(let d=10;d<L;d+=14+R()*14)for(const side of [-1,1]){if(R()<.35)continue;const off=26+R()*34,x=ax+(bx-ax)*d/L+nx*off*side,y=ay+(by-ay)*d/L+ny*off*side;
+        const tg=terrainAt(x,y);if(tg!=="waste"||polyDist(x,y,P)<22)continue;let near=false;for(const o of HOLES)if(o!==h&&polyDist(x,y,[o.tee,...o.via,[o.green[0],o.green[1]]])<22)near=true;if(near)continue;
+        const big=R()<.75,t=big?{x,y,r:1.3,kind:4,h:6+R()*4.5,v:R(),rot:R()*TAU}:{x,y,r:1.6+R()*3,kind:5,h:1+R()*2.5,v:R(),rot:R()*TAU};
+        TREES.push(t);const key=Math.floor(x/TG)+","+Math.floor(y/TG);if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);}}}
   // trees placed in play on purpose
   for(const h of HOLES)for(const [x,y,r,kind,ht] of h.trees){const t={x,y,r,kind,h:ht,v:R(),rot:R()*TAU,inPlay:true};TREES.push(t);
     const key=Math.floor(x/TG)+","+Math.floor(y/TG);if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);}
@@ -1325,7 +1345,7 @@ function makeGroundTexture(){
   const c=document.createElement('canvas');c.width=Math.round(WW*PXM);c.height=Math.round(WH*PXM);
   const g=c.getContext('2d'),R=rnd(9);
   g.fillStyle="#4d6530";g.fillRect(0,0,c.width,c.height);
-  if(MIX){g.imageSmoothingEnabled=true;g.drawImage(zoneImage(["#4d6530","#77753f","#b8945f","#3f5a2c"]),0,0,ZNX*ZG*PXM,ZNY*ZG*PXM);}
+  if(MIX){g.imageSmoothingEnabled=true;g.drawImage(zoneImage(["#4d6530","#77753f","#c28a56","#3f5a2c"]),0,0,ZNX*ZG*PXM,ZNY*ZG*PXM);}
   // patchy rough: drier straw patches and darker clumps at several scales
   for(let i=0;i<5200;i++){const x=R()*c.width,y=R()*c.height,r=(3+R()*R()*60)*PXM,v=R();
     g.fillStyle=v<.35?"rgba(30,45,15,.10)":v<.7?"rgba(120,128,60,.09)":"rgba(150,135,80,.07)";g.beginPath();g.ellipse(x,y,r,r*(.6+R()*.4),R()*3,0,TAU);g.fill();}
@@ -1390,7 +1410,11 @@ function makeGroundTexture(){
   }
   // pond banks: muddy edge and reeds-coloured margin
   if(MIX){blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+9]));g.fillStyle="#bfa877";g.fill();blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+4]));g.fillStyle="#d9c79c";g.fill();
-    blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+1.6]));g.fillStyle="#e9e4d4";g.fill();}
+    blobPath(g,SEA_MIX.map(w=>[w[0],w[1],w[2]+1.6]));g.fillStyle="#e9e4d4";g.fill();
+    // cliff faces: grey-brown rock with darker ledges where the land drops to the sea
+    const RC=rnd(919);for(const c of CLIFFS){const x0=Math.min(c[0],c[2])-c[4],x1=Math.max(c[0],c[2])+c[4],y0=Math.min(c[1],c[3])-c[4],y1=Math.max(c[1],c[3])+c[4];
+      for(let y=y0;y<y1;y+=1.4)for(let x=x0;x<x1;x+=1.4){const d=segDist(x,y,c[0],c[1],c[2],c[3]);if(d>c[4]*.8)continue;const wd=waterDist(x,y);if(wd<-1||wd>7.5)continue;
+        const v=RC();g.fillStyle=wd>6?"rgba(98,104,60,.7)":v<.5?"#7b7266":v<.8?"#8d8478":"#5f574d";g.fillRect(x-.8,y-.8,1.6+RC()*.6,1.6);}}}
   const PONDS=ALLWATER.filter(w=>!MIX||!SEA_MIX.includes(w));
   blobPath(g,PONDS.map(w=>[w[0],w[1],w[2]+3.5]));g.fillStyle="#5a6b33";g.fill();
   blobPath(g,PONDS.map(w=>[w[0],w[1],w[2]+1.2]));g.fillStyle="#6c5d40";g.fill();
@@ -1444,9 +1468,83 @@ if(MIX){
   // open sea beyond the north shore and the links' east coast
   const big=3000,sea=seaMat;
   [[WW/2,-big/2+1,WW+2*big,big],[WW+big/2-1,550,big,1100+2]].forEach(([x,z,w,d])=>{const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),sea);pl.rotation.x=-Math.PI/2;pl.position.set(x,-.02,z);scene.add(pl);});
+
+  // ---------- the desert as a western film set ----------
+  {
+    const solid=(t)=>{TREES.push(t);const key=Math.floor(t.x/TG)+","+Math.floor(t.y/TG);if(!TGRID.has(key))TGRID.set(key,[]);TGRID.get(key).push(t);};
+    const L=c=>new THREE.MeshLambertMaterial({color:c});
+    const plankTex=(base,dark)=>{const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+      for(let x=0;x<128;x+=16){g.fillStyle=dark;g.fillRect(x,0,1.5,128);for(let k=0;k<5;k++){g.fillStyle="rgba(0,0,0,.08)";g.fillRect(x+3+Math.random()*10,Math.random()*128,1,10+Math.random()*30);}}
+      const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+    const woodA=new THREE.MeshLambertMaterial({map:plankTex("#8a5a34","#5c3a20")}),woodB=new THREE.MeshLambertMaterial({map:plankTex("#a7764a","#6d4a2b")}),woodC=new THREE.MeshLambertMaterial({map:plankTex("#7a6a58","#4e4236")});
+    const dark=L("#4a3423"),metal=L("#6f6a63"),rust=L("#8c4f2c"),canvasM=L("#efe6d0"),hay=L("#d4b15c");
+    const sign=(text,w,h,bg="#3a2616",fg="#f2d48a")=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
+      g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(10,10,c.width-20,c.height-20);g.fillStyle=fg;g.textAlign="center";g.textBaseline="middle";g.font=`700 ${Math.round(c.height*.52)}px "Gowun Batang",serif`;g.fillText(text,c.width/2,c.height/2+4);
+      return new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});};
+    const box=(w,h,d,m,x,y,z,parent,ry=0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.rotation.y=ry;b.castShadow=true;b.receiveShadow=true;parent.add(b);return b;};
+    const at=(x,y,ry)=>{const g=new THREE.Group();g.position.set(x,groundH(x,y),y);g.rotation.y=ry;scene.add(g);return g;};
+    // a false-front wooden building with a porch and a painted sign
+    const shop=(x,y,ry,w,d,h,mat,text)=>{const g=at(x,y,ry);
+      box(w,h,d,mat,0,h/2,0,g);box(w,h*.55,.3,mat,0,h+h*.27,d/2-.15,g);                       // body and the tall false front
+      box(w*.62,h*.24,.12,sign(text,w*.62,h*.24),0,h+h*.3,d/2+.05,g);                          // sign
+      box(w+.8,.18,2.6,woodC,0,h*.62,d/2+1.3,g);                                                // porch roof
+      for(const px of [-w/2,-w/6,w/6,w/2])box(.18,h*.62,.18,dark,px,h*.31,d/2+2.5,g);           // porch posts
+      box(w+.6,.25,2.8,woodC,0,.12,d/2+1.4,g);                                                  // boardwalk
+      box(1.3,2.2,.08,dark,0,1.1,d/2+.02,g);box(1.1,1,.06,L("#c9b27a"),-w/3,1.7,d/2+.03,g);box(1.1,1,.06,L("#c9b27a"),w/3,1.7,d/2+.03,g); // door and windows
+      solid({x,y,r:Math.max(w,d)*.55,kind:9,h:h*1.5,v:0,rot:0});return g;};
+    // the little town strung along the north side of the 13th, facing the fairway
+    shop(1078,2188,0,9,9,5.2,woodA,"멍냥 살롱");
+    shop(1052,2186,0,7,8,4.4,woodB,"보안관");
+    shop(1028,2190,0,7.5,8,4.8,woodC,"잡화점");
+    shop(1004,2187,0,6.5,7,4.2,woodA,"은행");
+    // hitching rail and barrels in front of the saloon
+    {const g=at(1076,2199,0);box(6,.12,.12,dark,0,1,0,g);for(const px of [-3,3])box(.14,1.1,.14,dark,px,.55,0,g);}
+    for(const [bx,by] of [[1084,2197],[1085.4,2196.2],[1071,2197.5],[1046,2196]]){const g=at(bx,by,0);const b=new THREE.Mesh(new THREE.CylinderGeometry(.42,.38,1.05,14),woodB);b.position.y=.52;b.castShadow=true;g.add(b);
+      for(const hy of [.2,.85]){const r=new THREE.Mesh(new THREE.TorusGeometry(.42,.03,4,16),metal);r.rotation.x=Math.PI/2;r.position.y=hy;g.add(r);}}
+    // a wooden water tower behind the town
+    {const g=at(1100,2160,0);for(const [lx,lz] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]){const l=box(.25,8,.25,dark,lx,4,lz,g);}
+     box(3.6,.12,.12,dark,0,3,1.6,g);box(3.6,.12,.12,dark,0,3,-1.6,g);
+     const tank=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,3.4,16),woodB);tank.position.y=9.7;tank.castShadow=true;g.add(tank);
+     const roof=new THREE.Mesh(new THREE.ConeGeometry(2.6,1.6,16),woodC);roof.position.y=12.2;g.add(roof);solid({x:1100,y:2160,r:2.6,kind:9,h:13,v:0,rot:0});}
+    // a wind pump whose wheel turns in the breeze
+    const pump=at(960,2165,.4);{for(const [lx,lz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,11,5),metal);l.position.set(lx*.55,5.5,lz*.55);l.rotation.set(-lz*.09,0,lx*.09);pump.add(l);}
+     const hub=new THREE.Group();hub.position.set(0,11.2,.5);pump.add(hub);for(let k=0;k<16;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.28,1.5,.03),metal);const a=k/16*TAU;b.position.set(Math.cos(a)*1.1,Math.sin(a)*1.1,0);b.rotation.z=a-Math.PI/2;hub.add(b);}
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(1.75,.04,4,24),metal);hub.add(ring);const tail=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,2.2),rust);tail.position.set(0,11.2,-1.4);pump.add(tail);
+     const trough=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,3,12,1,false,0,Math.PI),metal);trough.rotation.set(0,0,Math.PI/2);trough.position.set(2.2,.8,0);pump.add(trough);
+     WEST_ANIM.push(dt=>{hub.rotation.z+=dt*(1.2+Math.hypot(wind.x,wind.y)*.6);});solid({x:960,y:2165,r:1.4,kind:9,h:12,v:0,rot:0});}
+    // a covered wagon, a spare wheel, hay bales and a stretch of split-rail fence
+    {const g=at(1128,2203,-.5);box(2,1,4.4,woodB,0,1.2,0,g);const top=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,4,14,1,true,-Math.PI/2,Math.PI),canvasM);top.rotation.x=Math.PI/2;top.rotation.z=Math.PI/2;top.position.y=1.75;g.add(top);
+     for(const [wx,wz,r] of [[-1.1,1.5,.75],[1.1,1.5,.75],[-1.1,-1.5,.6],[1.1,-1.5,.6]]){const w=new THREE.Group();w.position.set(wx,r,wz);g.add(w);const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.06,5,18),dark);rim.rotation.y=Math.PI/2;w.add(rim);
+       for(let k=0;k<6;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.04,r*2,.04),dark);sp.rotation.x=k/6*Math.PI;w.add(sp);}}
+     const pole=box(.12,.12,2.4,dark,0,.6,3.4,g);solid({x:1128,y:2203,r:2.6,kind:9,h:3,v:0,rot:0});}
+    {const g=at(1118,2190,0);const w=new THREE.Group();w.position.set(0,.72,0);w.rotation.set(-.25,0,0);g.add(w);const rim=new THREE.Mesh(new THREE.TorusGeometry(.72,.06,5,18),dark);w.add(rim);for(let k=0;k<6;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.04,1.44,.04),dark);sp.rotation.z=k/6*Math.PI;w.add(sp);}}
+    for(const [hx,hy,ry] of [[1112,2198,.2],[1113.3,2199.2,-.3],[1112.6,2198.4,.1]]){const g=at(hx,hy,ry);box(1.4,.8,.9,hay,0,hx===1112.6?1.2:.4,0,g);}
+    {const pts=[[930,2195],[960,2203],[990,2206],[1020,2210]];for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],L2=dist(ax,ay,bx,by),n=Math.round(L2/3.2);
+       for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n,g=at(x,y,0);box(.16,1.2,.16,woodC,0,.6,0,g);}
+       for(const hh of [.45,.95]){const g=at((ax+bx)/2,(ay+by)/2,-Math.atan2(by-ay,bx-ax));box(L2,.09,.09,woodC,0,hh,0,g);}}}
+    // a cattle skull on a rock by the 12th tee, a sign pointing the way
+    {const g=at(1590,1872,.5);const sk=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),L("#f1eadb"));sk.scale.set(1,.7,1.4);sk.position.y=.35;g.add(sk);
+     for(const s2 of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.07,.8,6),L("#e8dcc4"));horn.position.set(s2*.42,.48,-.12);horn.rotation.z=-s2*1.25;g.add(horn);}}
+    {const g=at(1240,1420,.3);box(.14,2.2,.14,dark,0,1.1,0,g);box(1.6,.38,.06,sign("살롱 →",1.6,.38,"#a27a4e","#2e1d10"),.55,1.85,0,g,0);}
+    // red rock spires standing in the desert rough: tall, narrow, layered
+    {const spM=L("#b5683d"),spM2=L("#c98552");
+     for(const [x,y,r,hh] of [[1205,1560,5,26],[1450,1610,4,19],[1640,1990,6,30],[1250,1980,4.5,22],[1500,2230,5,24],[930,2340,4,18],[1700,1700,7,34]]){
+       const g=at(x,y,0);let yy=0,rr=r;for(let k=0;k<4;k++){const hseg=hh*[.34,.28,.22,.16][k];const c=new THREE.Mesh(new THREE.CylinderGeometry(rr*.86,rr,hseg,9),k%2?spM2:spM);c.position.y=yy+hseg/2;c.rotation.y=k;c.castShadow=true;g.add(c);yy+=hseg;rr*=.84;}
+       const cap=new THREE.Mesh(new THREE.CylinderGeometry(rr*1.25,rr*.9,1.2,9),spM);cap.position.y=yy+.5;g.add(cap);solid({x,y,r:r*1.05,kind:9,h:hh+1,v:0,rot:0});}}
+    // tumbleweeds bowling along with the wind near you whenever you are in the desert
+    {const wm=new THREE.MeshLambertMaterial({color:"#9a7a4c",wireframe:true});const weeds=[];
+     WEST_ANIM.push(dt=>{if(!weeds.length)for(let k=0;k<4;k++){const m=new THREE.Mesh(WEED_G,wm);m.scale.setScalar(.5+k*.12);m.visible=false;scene.add(m);weeds.push({m,x:0,y:0,ph:k*1.7,live:false});}
+       const wd=zoneW(cam.position.x,cam.position.z,2);const wv=Math.hypot(wind.x,wind.y),dx=wv>.3?wind.x/wv:1,dy=wv>.3?wind.y/wv:0,sp=2.5+wv*1.1;
+       for(const w of weeds){if(wd<.5){w.m.visible=false;w.live=false;continue;}
+         if(!w.live||dist(w.x,w.y,cam.position.x,cam.position.z)>110){const a=Math.random()*TAU,r=30+Math.random()*50;w.x=cam.position.x-dx*60+Math.cos(a)*r*.6;w.y=cam.position.z-dy*60+Math.sin(a)*r*.6;w.live=true;}
+         w.ph+=dt*sp*1.4;w.x+=dx*sp*dt;w.y+=dy*sp*dt;if(terrainAt(w.x,w.y)!=="waste"){w.live=false;continue;}
+         const s2=w.m.scale.x;w.m.position.set(w.x,groundH(w.x,w.y)+s2*.8+Math.abs(Math.sin(w.ph))*.6,w.y);w.m.rotation.set(w.ph*1.3,Math.atan2(dx,dy),w.ph*.4);w.m.visible=true;}});}
+  }
   // lonely red buttes on the horizon past the desert
   {const rockM=new THREE.MeshLambertMaterial({color:"#a8613a"}),talusM=new THREE.MeshLambertMaterial({color:"#b98457"});
-   for(const [x,z,r,hh] of [[1960,1520,110,70],[2120,1980,170,100],[1880,2380,80,48],[1960,2760,150,85],[1400,2860,120,70],[880,2900,70,40],[2300,1450,90,55]]){
+   for(const [x,z,r,hh] of [[1960,1520,110,70],[2120,1980,170,100],[1880,2380,80,48],[1960,2760,150,85],[1400,2860,120,70],[880,2900,70,40],[2300,1450,90,55],[2450,2250,140,120],[1800,3100,110,95],[2650,1750,120,80]]){
+     // a slender rock "mitten" standing beside each butte
+     const mit=new THREE.Mesh(new THREE.CylinderGeometry(r*.14,r*.2,hh*1.25,10),rockM);mit.position.set(x+r*1.15,hh*.62,z+r*.3);scene.add(mit);
      const top=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,hh,22,3),rockM);top.position.set(x,hh/2+hh*.25,z);scene.add(top);
      const talus=new THREE.Mesh(new THREE.CylinderGeometry(r*1.05,r*1.7,hh*.35,22),talusM);talus.position.set(x,hh*.17,z);scene.add(talus);}}
   // a lighthouse on the point above the 6th hole
@@ -1467,11 +1565,15 @@ if(MIX){
 
 // ---- distant mountains: two ridgelines fading into haze, like a course set in Gyeonggi hills ----
 {
+  const DESERT_TOP=new THREE.Color("#c9a27e"),DESERT_BOT=new THREE.Color("#a8673f");
   const C=[WW/2,WH/2],ridge=(R0,hMin,hMax,colTop,colBot,seed)=>{
     const N=220,pos=[],col=[],R=rnd(seed),ph=[R()*6,R()*6,R()*6,R()*6],ct=new THREE.Color(colTop),cb=new THREE.Color(colBot);
     for(let i=0;i<=N;i++){const a=i/N*TAU,h=hMin+(hMax-hMin)*(.5+.25*Math.sin(a*3+ph[0])+.15*Math.sin(a*7+ph[1])+.07*Math.sin(a*17+ph[2])+.03*Math.sin(a*41+ph[3]));
       const r=R0+Math.sin(a*5+ph[1])*120,x=C[0]+Math.cos(a)*r,z=C[1]+Math.sin(a)*r;
       if(MIX){const seaK=Math.max(sm(300,-600,z),Math.min(sm(WW+200,WW+900,x),sm(1900,900,z)));if(seaK>0){const hh=-40;pos.push(x,-30,z,x,h+(hh-h)*seaK,z);col.push(cb.r,cb.g,cb.b,ct.r,ct.g,ct.b);continue;}}
+      // behind the desert (south-east) the far hills turn to red rock and dust
+      const dk=MIX?Math.min(sm(900,1700,x),sm(1200,2200,z)):0;
+      if(dk>0){const t2=ct.clone().lerp(DESERT_TOP,dk),b2=cb.clone().lerp(DESERT_BOT,dk);pos.push(x,-30,z,x,h*(1-dk*.35),z);col.push(b2.r,b2.g,b2.b,t2.r,t2.g,t2.b);continue;}
       pos.push(x,-30,z,x,h,z);col.push(cb.r,cb.g,cb.b,ct.r,ct.g,ct.b);}
     const idx=[];for(let i=0;i<N;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);
@@ -2949,7 +3051,7 @@ function stepMe(dt){
 }
 let prevMode=ball.mode;
 function frame(t){
-  const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  const dt=Math.min(.05,(t-lastT)/1000);lastT=t;for(const f of WEST_ANIM)f(dt);
   stepMe(dt);stepMeal();
   for(let k=0;k<4;k++){if(ball.mode==="fly"||ball.mode==="roll")stepBall(dt/4);}
   if(prevMode!==ball.mode){if(ball.mode==="rest"&&(prevMode==="fly"||prevMode==="roll"))camYawTarget=Math.atan2(ball.y-me.y,ball.x-me.x);prevMode=ball.mode;}
